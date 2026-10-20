@@ -426,3 +426,10 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+.healthmodel/data/
+**/*.arm.json
+**/*.arm.parameters.json
+.promptfoo/
+.waza/
+logs/
+session-state/
