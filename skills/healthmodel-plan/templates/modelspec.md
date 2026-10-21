@@ -1,11 +1,11 @@
-# Health model brief: <purpose or model name>
+# Health model modelspec: <purpose or model name>
 
-## BRIEF CONCEPT
-<!-- (keep this as explanation and context at the bottom of the brief)
-- this brief is a contract between the user and the AI assisting on the health modelling activity
+## modelspec CONCEPT
+<!-- 
+- this modelspec is a contract between the user and the AI assisting on the health modelling activity
 - change to the purpose and scope section should only be done with explicit user confirmation or when building them out first.
-- the main authoring of the brief is done in the planning phase
-- the brief should also expose the argumentation and reasoning behind model decisions
+- the main authoring of the modelspec is done in the planning phase
+- the modelspec should also expose the argumentation and reasoning behind model decisions
 
 Every item table, including added tables, has a Status column. Initialize identified work as `new`. Use only:
 
@@ -14,18 +14,21 @@ Every item table, including added tables, has a Status column. Initialize identi
 - `problem: <concrete reason>`: blocked work or a failed check, with the specific cause and linked gap.
 - other stati are possible if they are needed
 - status changes can be done any time as work progresses, the user needs to be notified which items you updated the status on
-- you can use temporary JSON files, todo tool or other skills to track and manage the work, but the brief needs to stay in sync as well
+- you can use temporary JSON files, todo tool or other skills to track and manage the work, but the modelspec needs to stay in sync as well
 - To better find and manage references, give every managed item (e.g. health model, entity, relationship, signals, ..) a unique prefix and stable identifier. E.g. M_MYWEBSITE for a model about a website.  -->
 
-## Workload purpose and scope
-
-- Workload goals, priority outcomes and scope: <what the workload delivers, for whom, and its boundaries>
-- Workload success criteria: <conditions indicating the workload delivers its intended value>
+## What does health mean for my workload?
+<!-- Ask the user or come up with a simple sentence on what health means. Instead of longer sentences, is also fine to use bullet points. 
+E.g. for a global AI chat application it could be
+- The service is responsive and available to users worldwide.
+- User messages are processed correctly and in a timely manner.
+- System dependencies, such as databases and APIs, are functioning as expected.
+-->
 
 ## Health modelling strategy
 <!-- From an organization perspective, each team delivering a platform or system that other teams rely on, should manage their own health models. 
 
-As first step, we have to decide which health models this brief should build, and who is responsible for them.
+As first step, we have to decide which health models this modelspec should build, and who is responsible for them.
 
 Due to separeted teams or ownership, we might start with modelling a subset of the overall health and then others might build a model that references ours. -->
 
@@ -37,6 +40,7 @@ Due to separeted teams or ownership, we might start with modelling a subset of t
 
 <!-- - this diagram should illustrate the agreed user and system flows
 - it can summarize or abstract the actual resource topology, except if a custom rollup or limited impact is involved
+- ONLY draw graph nodes for user flows, or system flows or resources that are referecend in this modelspec AND use their stable identities
 - essentially it should show what they user cares about the most and which details will matter to provide the health expectations.
 - it's fine to use other visualization tools if there's an establish preference
 - add only the most important signals to the diagram, if the signal will be a crucial data point

@@ -1,6 +1,6 @@
-# Health model brief: helloagents
+# Health model modelspec: helloagents
 
-Status: draft for review. Model boundaries, health meaning, thresholds and rollup are not accepted. No configuration or Azure writes are authorized by this brief.
+Status: draft for review. Model boundaries, health meaning, thresholds and rollup are not accepted. No configuration or Azure writes are authorized by this modelspec.
 
 ## Purpose and scope
 
@@ -8,7 +8,7 @@ Status: draft for review. Model boundaries, health meaning, thresholds and rollu
 - Proposed outcome: observe whether users can obtain usable agent responses, how quickly responses arrive, and whether regional redundancy remains available (S10).
 - Tenant: `46693104-8c42-47b7-98e3-985ed39402f6`.
 - Subscription: `ME-MngEnvMCAP340513-anbossar-1`, `6fc552c5-06b6-43d7-ac70-2f1eda1be033`. The user confirmed read-only discovery in this subscription (S2).
-- Discovery scope: 12 resource groups whose names contain `alwayson`, including managed groups. Observations were collected in this conversation on 2026-10-20; exact collection times are unavailable. This brief does not refresh those reads.
+- Discovery scope: 12 resource groups whose names contain `alwayson`, including managed groups. Observations were collected in this conversation on 2026-10-20; exact collection times are unavailable. This modelspec does not refresh those reads.
 - Intended serving scope: Sweden Central and East US 2. Germany West Central has a disabled Front Door origin and is proposed for exclusion from expected capacity until its intended role is confirmed (S4, S10).
 - Existing artifacts: `helloagents-health` dashboard resource exists, but its contents were not returned. No existing health model configuration, evaluated health or retained history was inspected (S9).
 - Coverage is incomplete: the generic inventory omitted resources returned by service-specific reads. Resource presence, provisioning success and ready replicas do not establish measured user availability (S3-S9).
@@ -153,7 +153,7 @@ Sources below summarize results already returned in this conversation. Source ID
 
 ### S10: Proposed health intent
 
-- Class and location: assistant proposal in the preceding answer and this brief, 2026-10-20.
+- Class and location: assistant proposal in the preceding answer and this modelspec, 2026-10-20.
 - Summary: organize helloagents around successful agent requests, inference performance, regional serving capacity and shared dependencies. Use end-to-end and region-targeted checks, with separate latency and redundancy states.
 - Limits: proposals are not observations or accepted commitments. The user's request to create this file authorizes documentation only.
 
@@ -205,6 +205,6 @@ These are signal proposals, not executed queries, verified measurements or confi
 | Concrete intent | State | User reference |
 |---|---|---|
 | Read-only discovery in the named subscription | Confirmed scope only | S2 |
-| Create this brief from the discussion | Requested documentation | User message "make a #file:brief.md"; 2026-10-20; message ID unavailable |
+| Create this modelspec from the discussion | Requested documentation | User message "make a #file:modelspec.md"; 2026-10-20; message ID unavailable |
 | Model purpose/boundaries, entity meanings, candidate signals, thresholds and relationship/rollup behavior | Pending explicit review | No acceptance supplied |
 | Configuration authoring, deployment, permission grants or other Azure writes | Not authorized | No approval supplied |

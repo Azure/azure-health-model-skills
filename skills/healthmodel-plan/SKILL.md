@@ -1,6 +1,6 @@
 ---
 name: healthmodel-plan
-description: "Plan to build an Azure Monitor health model. Following health model practices and concepts and delivering on a detailed brief and plan."
+description: "Plan to build an Azure Monitor health model. Following health model practices and concepts and delivering on a detailed modelspec and plan."
 ---
 
 # Health model plan
@@ -9,12 +9,12 @@ description: "Plan to build an Azure Monitor health model. Following health mode
 - read this to learn about health modelling https://learn.microsoft.com/en-us/azure/well-architected/design-guides/health-modeling
 - read the concepts of Azure health models from here https://learn.microsoft.com/en-us/azure/azure-monitor/health-models/concepts
 
-## Goal
-Explain health modelling concepts and help the user build a health model plan. This involves asking for information about the users perspective and concerns and mapping it to architecture and implementation details. It also involved agreeing on what health means for the user and involved workload. The skill will ultimatively help to build a brief.md, which is like a plan, but with a lots of technical details. This brief can be adjusted by the user and the AI and serves as mutual contract.
+## Goal of this skill
+Explain health modelling concepts and help the user build a health model plan. This involves asking for information about the users perspective and concerns and mapping it to architecture and implementation details. It also involved agreeing on what health means for the user and involved workload. The skill will ultimatively help to build a modelspec.md, which is like a plan, but with a lots of technical details. This modelspec can be adjusted by the user and the AI and serves as mutual contract.
 
 ## Desired input
 
-To create a brief, the skill requires at least one of the following inputs from the user:
+To create a modelspec, the skill requires at least one of the following inputs from the user:
 
 - Architecture overview, high level system diagrams
 - Operational concerns, such as reliability, performance, and availability requirements.
@@ -24,11 +24,11 @@ To create a brief, the skill requires at least one of the following inputs from 
 - User and system flows, the health objective for each flow, their dependencies, and shared source material.
 - Where the user wants alerts placed, relevant existing alert-rule references/inventory, and any notification-routing choices.
 
-If you can't find any of the information or there's a lack of information, report it as gap in the brief with either `user input` or `research/lookup`.
+If you can't find any of the information or there's a lack of information, report it as gap in the modelspec with either `user input` or `research/lookup`.
 
 ## Terminology
 
-Answer concept questions from the context the user already provided. Use plain, concrete language. Do not require an interview, brief, or another skill invocation for a concept-only answer.
+Answer concept questions from the context the user already provided. Use plain, concrete language. Do not require an interview, modelspec, or another skill invocation for a concept-only answer.
 
 This are the important health modelling terms that we want to introduce to the user:
 
@@ -49,26 +49,26 @@ This are the important health modelling terms that we want to introduce to the u
 - Health models can be nested, to allow others to directly consume aggregated health.
 
 ### How to build a health model with this skill
-- before you start, read [the brief template](templates/brief.md) 
+- before you start, read [the modelspec template](templates/modelspec.md) 
 - the COMMENTS are important for YOU as the AI.
-- create a copy of the brief template and this will be the working document for the remainder of the planning
+- create a copy of the modelspec template and this will be the working document for the remainder of the planning
 - if you talk to the user, keep your answers short, concise and informative
-- don't repeat details that are in the brief as well
-- if the brief becomes to large, it's fine to split it into multiple files
-- use awk or other tools to managed the content in the brief if its more efficient
+- don't repeat details that are in the modelspec as well
+- if the modelspec becomes to large, it's fine to split it into multiple files
+- use awk or other tools to managed the content in the modelspec if its more efficient
 - adhere to the output shape and keep it as shared progress/source contract
-- create or refine the brief and entity plan from conversation context or any user-provided file
-- the user can also point to an existing brief or ask for a different way to keep track
-- treat the brief as "code", so don't add prosa, but proofable, reliable information in a clear structure
+- create or refine the modelspec and entity plan from conversation context or any user-provided file
+- the user can also point to an existing modelspec or ask for a different way to keep track
+- treat the modelspec as "code", so don't add prosa, but proofable, reliable information in a clear structure
 
 ### Capture context and sources
-- at the top most of the brief are the user flows, which is what other people, stakeholders, see and expect from the health model subject
+- at the top most of the modelspec are the user flows, which is what other people, stakeholders, see and expect from the health model subject
 - give stable identities to the collected data and sources and reference them in decisions. It should be transparent where information comes from and on what decisions are based on
 
 ### Draw the high-level model
 - in the end, the goal is something that is helpful and the user can relate to
 - to make sure the user can agree on what is being built, it's helpful to visualize it and make sure it's understood
-- in the brief there's a mermaid diagram as example, but if there's another established pattern the user prefers, that's fine too
+- in the modelspec there's a mermaid diagram as example, but if there's another established pattern the user prefers, that's fine too
 
 ### Derive entities and resolve gaps
 - when come up with entities, record it's idendity and why it needs to be in short terms and references
@@ -79,3 +79,8 @@ This are the important health modelling terms that we want to introduce to the u
 
 ### Place alerts and find existing rules
 - based on the users concerns and input, which can also contain diagnostic data, exising valuable or not valuable alerts, place them into the model and think how they could be surfaced through the model
+
+## Follow through
+- use the ask_user tool or other ways to follow up with the user on the gaps
+- be persistant in getting the users confirmation on the modelspec, if possible open the modelspec in their editor
+- use visualization, canvas or other tools to engage the user and encourage that they understand what is being built

@@ -24,7 +24,7 @@ Return full rule resource IDs and only suitability-relevant facts: target scope,
 - Unavailable, denied, failed, throttled, truncated or partial lookup: keep a `research/lookup` gap and `problem: <concrete reason>`, not a creation requirement or verified absence. Report the missing read surface/coverage; access or consent the user must supply is a separate `user input` gap. Never install tools, initiate login, repair access or grant permissions.
 - Multiple plausible matches: retain candidate IDs and distinguishing evidence. Resolve factual uncertainty through scoped reads where possible; user preference/selection remains `user input`. Do not choose arbitrarily.
 
-When a brief is designated, return these outcomes to its existing alert/gap rows and source register, preserving stable IDs and separate intent acceptance. Otherwise answer directly without creating a brief. This branch is read-only lookup, not rule authoring, association, deployment or routing changes.
+When a modelspec is designated, return these outcomes to its existing alert/gap rows and source register, preserving stable IDs and separate intent acceptance. Otherwise answer directly without creating a modelspec. This branch is read-only lookup, not rule authoring, association, deployment or routing changes.
 
 ## Relationships
 

@@ -16,6 +16,6 @@
 
 ## Disagreements and gaps
 
-Current-health and history views update independently and may briefly disagree. Return both with their times and gaps. Do not resolve discrepancies by guessing.
+Current-health and history views update independently and may modelspecly disagree. Return both with their times and gaps. Do not resolve discrepancies by guessing.
 
 In observation-only answers, report returned errors and missing observations without diagnosing their cause.

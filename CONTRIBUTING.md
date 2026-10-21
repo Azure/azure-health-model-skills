@@ -21,7 +21,7 @@ For skill installation, use the [README quick start](README.md#quick-start).
   - `.claude-plugin/plugin.json`
   - `.claude-plugin/marketplace.json`
 
-Plan owns the shared brief/source contract and entity derivation, with its scaffold at `skills/healthmodel-plan/templates/brief.md`. During model-linked work, all three skills return affected row status, dated input/decisions and evidence to the same designated brief; standalone answers need no brief. Build owns measurement/query guidance, proposal-only configuration/signal authoring and separately approved application. Analyze owns read-only Azure observation, including scoped existing-alert-rule lookup, and diagnosis. Keep each skill's conditional guidance inside its own directory.
+Plan owns the shared modelspec/source contract and entity derivation, with its scaffold at `skills/healthmodel-plan/templates/modelspec.md`. During model-linked work, all three skills return affected row status, dated input/decisions and evidence to the same designated modelspec; standalone answers need no modelspec. Build owns measurement/query guidance, proposal-only configuration/signal authoring and separately approved application. Analyze owns read-only Azure observation, including scoped existing-alert-rule lookup, and diagnosis. Keep each skill's conditional guidance inside its own directory.
 
 ## Pull requests
 
