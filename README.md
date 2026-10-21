@@ -23,17 +23,17 @@ Installation is project-scoped by default. Add `--global` to make the skills ava
 
 ## Features
 
-| Skill | Use it to |
-|---|---|
-| [healthmodel-plan](skills/healthmodel-plan/SKILL.md) | Understand health modeling; create a shared brief with a top-to-bottom diagram, user/system flow objectives, alert placement and existing-rule lookup gaps, row status and dated sources/decisions. |
-| [healthmodel-build](skills/healthmodel-build/SKILL.md) | Answer standalone metric, KQL and PromQL questions; author configuration and signal proposals; apply exact-reviewed operations only with separate explicit approval. |
-| [healthmodel-analyze](skills/healthmodel-analyze/SKILL.md) | Observe scoped resources, relationships, model state and history, or diagnose health changes. Azure access stays read-only by effect. |
+| Skill |
+|---|
+| [healthmodel-plan](skills/healthmodel-plan/SKILL.md) | 
+| [healthmodel-build](skills/healthmodel-build/SKILL.md) | 
+| [healthmodel-analyze](skills/healthmodel-analyze/SKILL.md) |
 
 ## Example prompts
 
 Describe your Azure Monitor health model task to your agent:
 
-> Help me design a health model for this project. Ask for user and system flow health objectives and alert placement. Use a shared brief with row status, dated sources/decisions and a top-to-bottom diagram; identify suitable existing alert rules or gaps before proposing configuration.
+> Help me design a health model for this project
 
 > Our application was down yesterday, but the health model stayed healthy. Investigate missing signals or dependencies without changing Azure.
 
