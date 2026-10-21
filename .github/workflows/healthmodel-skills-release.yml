@@ -54,7 +54,7 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.version }}
           name: "Health Model Skills ${{ steps.version.outputs.version }}"
-          make_latest: true
+          makXX_latest: true
           body: |
             ## Health Model Agent Skills ${{ steps.version.outputs.version }}
 

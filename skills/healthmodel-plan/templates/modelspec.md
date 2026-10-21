@@ -2,7 +2,7 @@
 
 ## modelspec CONCEPT
 <!-- 
-- this modelspec is a contract between the user and the AI assisting on the health modelling activity
+- this modelspec should be looked at like code and transparently represent the reasoning and decisions made.
 - change to the purpose and scope section should only be done with explicit user confirmation or when building them out first.
 - the main authoring of the modelspec is done in the planning phase
 - the modelspec should also expose the argumentation and reasoning behind model decisions
@@ -40,7 +40,7 @@ Due to separeted teams or ownership, we might start with modelling a subset of t
 
 <!-- - this diagram should illustrate the agreed user and system flows
 - it can summarize or abstract the actual resource topology, except if a custom rollup or limited impact is involved
-- ONLY draw graph nodes for user flows, or system flows or resources that are referecend in this modelspec AND use their stable identities
+- ONLY draw graph nodes for user flows, or system flows or resources that are referecend in this modelspec AND use their stable identities (replace the XX_)
 - essentially it should show what they user cares about the most and which details will matter to provide the health expectations.
 - it's fine to use other visualization tools if there's an establish preference
 - add only the most important signals to the diagram, if the signal will be a crucial data point
@@ -51,30 +51,30 @@ Fictional storefront example: all resources, thresholds, health objectives and a
 flowchart TB
     subgraph M_STORE["M_STORE: storefront health model (illustrative)"]
         direction TB
-        E_ROOT["E_ROOT: storefront root<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
+        XX_ROOT["XX_ROOT: storefront root<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
 
-        E_BROWSE["E_BROWSE: browse products<br/>User flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
-        E_CHECKOUT["E_CHECKOUT: complete checkout<br/>User flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.95%<br/>Alert: Degraded or Unhealthy"]
+        XX_BROWSE["XX_BROWSE: browse products<br/>User flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
+        XX_CHECKOUT["XX_CHECKOUT: complete checkout<br/>User flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.95%<br/>Alert: Degraded or Unhealthy"]
 
-        E_CATALOG["E_CATALOG: serve product catalog<br/>System flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
-        E_ORDER["E_ORDER: persist order<br/>System flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.95%<br/>Alert: Unhealthy"]
+        XX_CATALOG["XX_CATALOG: serve product catalog<br/>System flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
+        XX_ORDER["XX_ORDER: persist order<br/>System flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.95%<br/>Alert: Unhealthy"]
 
-        E_API["E_API: App Service API<br/>Azure resource entity<br/>Impact: Standard"]
-        E_SQL["E_SQL: Azure SQL database<br/>Azure resource entity<br/>Impact: Standard"]
-        E_CACHE["E_CACHE: optional product cache<br/>Azure resource entity<br/>Impact: Limited<br/>Catalog falls back to database"]
+        XX_API["XX_API: App Service API<br/>Azure resource entity<br/>Impact: Standard"]
+        XX_SQL["XX_SQL: Azure SQL database<br/>Azure resource entity<br/>Impact: Standard"]
+        XX_CACHE["XX_CACHE: optional product cache<br/>Azure resource entity<br/>Impact: Limited<br/>Catalog falls back to database"]
 
-        E_ROOT --> E_BROWSE & E_CHECKOUT
-        E_BROWSE --> E_CATALOG
-        E_CHECKOUT --> E_ORDER
-        E_CATALOG --> E_API & E_SQL & E_CACHE
-        E_ORDER --> E_API & E_SQL
+        XX_ROOT --> XX_BROWSE & XX_CHECKOUT
+        XX_BROWSE --> XX_CATALOG
+        XX_CHECKOUT --> XX_ORDER
+        XX_CATALOG --> XX_API & XX_SQL & XX_CACHE
+        XX_ORDER --> XX_API & XX_SQL
 
         SIG_HTTP["SIG_HTTP: HTTP 5xx count<br/>Metric: total over 5 minutes<br/>Degraded > 5; Unhealthy > 20"]
         SIG_CPU["SIG_CPU: SQL CPU percent<br/>Metric: average over 5 minutes<br/>Degraded > 80; Unhealthy > 95"]
         SIG_CACHE["SIG_CACHE: cache probe<br/>External health report<br/>Healthy / Degraded / Unhealthy"]
-        E_API -.->|"signal"| SIG_HTTP
-        E_SQL -.->|"signal"| SIG_CPU
-        E_CACHE -.->|"signal"| SIG_CACHE
+        XX_API -.->|"signal"| SIG_HTTP
+        XX_SQL -.->|"signal"| SIG_CPU
+        XX_CACHE -.->|"signal"| SIG_CACHE
     end
 ```
 

@@ -10,11 +10,19 @@ description: "Plan to build an Azure Monitor health model. Following health mode
 - read the concepts of Azure health models from here https://learn.microsoft.com/en-us/azure/azure-monitor/health-models/concepts
 
 ## Goal of this skill
-Explain health modelling concepts and help the user build a health model plan. This involves asking for information about the users perspective and concerns and mapping it to architecture and implementation details. It also involved agreeing on what health means for the user and involved workload. The skill will ultimatively help to build a modelspec.md, which is like a plan, but with a lots of technical details. This modelspec can be adjusted by the user and the AI and serves as mutual contract.
+Explain health modelling concepts and help the user build a health model plan or update an existing health model or plan.
+
+## Agent guidelines
+- ideally the majority of the work is done by the agent
+- ideally the skills is invoked in a project or environment with files or other information available about a workload or application
+- if its not possible to write files, the agent should find other ways to keep track and inform the users and provide a final plan
+- as a result there should be a easy to read, visual plan.md that represents the health model the agent suggests to build.
+- additionally the skill will create a modelspec.md with where it details out the full reasoning
+- use research and subagents and use native plan and todo tools where available
 
 ## Desired input
 
-To create a modelspec, the skill requires at least one of the following inputs from the user:
+To create a plan and modelspec, the skill requires at least one of the following inputs from the user:
 
 - Architecture overview, high level system diagrams
 - Operational concerns, such as reliability, performance, and availability requirements.
@@ -49,9 +57,10 @@ This are the important health modelling terms that we want to introduce to the u
 - Health models can be nested, to allow others to directly consume aggregated health.
 
 ### How to build a health model with this skill
-- before you start, read [the modelspec template](templates/modelspec.md) 
+- before you start, read [the modelspec template](templates/modelspec.md) and the [plan template](templates/plan.md)
 - the COMMENTS are important for YOU as the AI.
 - create a copy of the modelspec template and this will be the working document for the remainder of the planning
+- in the end create a plan.md that summarizes the health model and the decisions made and is easy to understand
 - if you talk to the user, keep your answers short, concise and informative
 - don't repeat details that are in the modelspec as well
 - if the modelspec becomes to large, it's fine to split it into multiple files
@@ -71,7 +80,7 @@ This are the important health modelling terms that we want to introduce to the u
 - in the modelspec there's a mermaid diagram as example, but if there's another established pattern the user prefers, that's fine too
 
 ### Derive entities and resolve gaps
-- when come up with entities, record it's idendity and why it needs to be in short terms and references
+- when come up with entities, record it's idendity and why it needs to exist in short terms and references
 - the same is true for all parts of the health model, we need to have transparency on how the information that was given to come up with the health model is being used to build the health model
 - this helps that if source information changes, it'll be easier to update also the health model
 - don't invent anything, record gaps and lack of information, and help the user to follow up on it
@@ -82,5 +91,4 @@ This are the important health modelling terms that we want to introduce to the u
 
 ## Follow through
 - use the ask_user tool or other ways to follow up with the user on the gaps
-- be persistant in getting the users confirmation on the modelspec, if possible open the modelspec in their editor
 - use visualization, canvas or other tools to engage the user and encourage that they understand what is being built

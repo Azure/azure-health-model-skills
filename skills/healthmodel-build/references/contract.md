@@ -15,7 +15,7 @@ Use the documented `Microsoft.CloudHealth/healthmodels` surface. Do not use priv
 ### Tooling scope and local checks
 
 - **Bicep/ARM:** use native `Microsoft.CloudHealth/healthmodels` resources with a selected supported API version. Run `bicep build --no-restore` for local structure checks only. Optional what-if is remote and does not validate evaluated application health.
-- **Terraform AzAPI:** use `Azure/azapi` with `azapi_resource` using selected type and API version in project format. `azapi_update_resource` must follow documented operation semantics. Do not assume PATCH-like merge behavior.
+- **Terraform AzAPI:** use `Azure/azapi` with `azapi_resource` using selected type and API version in project format. `azapi_updatXX_resource` must follow documented operation semantics. Do not assume PATCH-like merge behavior.
 - **Terraform validation:** `terraform fmt` and `terraform validate` are local when required plugins are present. `terraform plan` can contact Azure, state backends, or other preflight services. `terraform apply` requires separate explicit approval.
 - Do not auto-init providers, auto-install tools, auto-login, or auto-grant permissions.
 
