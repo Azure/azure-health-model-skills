@@ -430,6 +430,5 @@ FodyWeavers.xsd
 **/*.arm.json
 **/*.arm.parameters.json
 .promptfoo/
-.waza/
 logs/
 session-state/
