@@ -94,6 +94,9 @@ resource checkout 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
   name: 'checkout'
   properties: {
     displayName: 'Complete a purchase'
+    icon: {
+      iconName: 'UserFlow' // system flows use 'SystemComponent'
+    }
     healthObjective: json('99.9')
     alerts: {
       unhealthy: {

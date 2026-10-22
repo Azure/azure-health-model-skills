@@ -97,9 +97,11 @@ Start from [templates/main.bicep](templates/main.bicep) and the plan's IDs, and 
 
 - **Root entity**: created with the model and named like it. Don't declare a second root; relationships point to it by name.
 - **Flows and resources**: user and system flows are virtual entities without an Azure resource binding and usually without signals; the resource entities underneath carry the signals. Flows outlive resources and keep their health history when a resource is replaced, so never delete and recreate a flow entity to change what's underneath. The same Azure resource can back several entities, one per flow, each with that flow's signals.
+- **Icons**: set `icon.iconName` to `UserFlow` for user flows and `SystemComponent` for system flows, the same choices the portal offers, so the model reads at a glance.
 - **One data source per signal group type per entity**: for a second workspace, add a child entity.
 - **Signal definitions**: editing one changes every entity that uses it, and per-entity threshold overrides aren't documented, so use a separate definition for different thresholds.
 - **Permissions**: Azure grants the model identity nothing. Add its role assignments explicitly; they are a separate line in the approval.
+- **Alerts**: notify through the action group the plan or the user names. If none is named, configure the alerts without action groups and list routing as open. Never pick an existing action group by guess; someone else may own it, or it may notify nobody.
 - **Bicep**: there are no float literals, so write `json('99.9')`. Local Bicep may lack CloudHealth types (warning BCP081); then `bicep build` only checks syntax.
 - Avoid `Dynamic` thresholds until they're documented for your API version.
 
@@ -114,15 +116,23 @@ Validate before asking: `bicep build`, `terraform validate` (if already initiali
 
 ### 5. Get approval
 
-This is the one point where the user always steps in. Show one short summary and end with a yes/no question:
+This is the one point where the user always steps in. Use this shape, so nothing is left out, and always end with the question:
 
-- target: subscription, resource group, model, region
-- method and the exact command that will run
-- what gets created, changed or deleted (counts and names)
-- role assignments, as their own line
-- assumptions made during the build (target, changed thresholds, swapped signals)
-- signals that are still unverified, and how many signals will start Unknown because they have no data yet
-- whether a parent, or the root, can show Healthy while most of its children are Unknown: `WorstOf` doesn't count Unknown children, so a single healthy child makes the parent green
+```markdown
+**Deploy health model `<name>`**
+
+- Target: <subscription> / <resource group> / <region>
+- Method: <file>, `<exact command>`
+- Creates: <n> entities (<names>), <n> relationships, <n> signals. Changes: <names or none>. Deletes: <names or none>
+- Role assignments: <role> on <scope>, one per line
+- Alerts: <entity> notifies <action group> (<receivers>), or "no routing yet"
+- Assumptions:
+  - <target, changed thresholds, swapped signals, defaults>
+- Unverified: <signals and why, or none>
+- Starts Unknown: <n> of <m> signals. <parent> can show Healthy while <children> are Unknown, because worst-of doesn't count Unknown children
+
+Deploy this to `<resource group>` now? (yes/no)
+```
 
 The approval covers exactly this change. If the files, parameters, target or method change afterwards, ask again. In a non-interactive run, ask the question anyway and stop there, without deploying.
 
