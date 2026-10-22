@@ -67,7 +67,8 @@ These are the important health modelling terms that we want to introduce to the 
 - create a copy of the modelspec template and this will be the working document for the remainder of the planning
 - in the end create a plan.md that summarizes the health model and the decisions made and is easy to understand
 - write only these two files, to `docs/healthmodel/` unless the user or the project already has another place; don't edit other files, create branches or commit, the user reviews the plan first
-- plan.md is for people who don't know health models: plain names instead of IDs, no jargon (say "takes the worst health of what it depends on", not WorstOf; no burn rates; no Azure or tooling terms like action group, deployment hook or metric names, say what they mean instead), short sentences, failure scenarios only with names from its own diagram, and the assumptions as a short list; keep the template's sections, table columns, signal nodes and color legend
+- plan.md is for people who don't know health models well yet: plain names instead of IDs, short sentences, failure scenarios only with names from its own diagram, and the assumptions as a short list; keep the template's sections, table columns, signal nodes and color legend. Only the Azure resource boxes keep their technical names
+- before finishing, reread plan.md as that reader: replace every term they wouldn't know with what it means (the plan template has examples), and move caveats, disclaimers and evidence limits to the modelspec; plan.md says what the model will show, in about two screens
 - if you talk to the user, keep your answers short, concise and informative
 - don't repeat details that are in the modelspec as well
 - if the modelspec becomes too large, it's fine to split it into multiple files

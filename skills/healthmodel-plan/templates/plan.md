@@ -1,5 +1,18 @@
 # Health Model for <workload or project name>
 
+<!-- Write for someone who doesn't know health models or Azure, in about two screens; the tables and the diagram carry most of it.
+Say what things mean instead of naming them, for example:
+- telemetry → the data the app reports
+- exceptions → errors
+- throttling, HTTP 429 → the service turns requests away because it's overloaded
+- latency, p95 → how long it takes for most users
+- synthetic check, fixture question → a test question the system asks itself every few minutes
+- action group → who gets notified
+- worst-of rollup → takes the worst health of what it depends on
+- subscription, resource group, environment name → which Azure environment
+Keep product feature names only if the app's users know them; otherwise describe the feature ("recommendations based on what others bought").
+Technical names belong only in the Azure resource boxes. Caveats, disclaimers, evidence limits and gap details belong in the modelspec. -->
+
 ## What does health mean for my workload?
 <!-- Ask the user or come up with a simple sentence on what health means. Instead of longer sentences, is also fine to use bullet points. 
 E.g. for a global AI chat application it could be
@@ -11,6 +24,7 @@ E.g. for a global AI chat application it could be
 ## User flows
 <!-- - every user flow the model covers, so the user can check nothing is missing
 - each flow lists the system components it depends on and the signals that cover them; a flow without signals underneath would show Unknown
+- describe signals in plain words, e.g. "failed checkout requests", "database too busy", "search turns requests away"
 - mark values that are assumptions (defaults you chose) with "(assumed)"; numbers the user gave are not assumptions
 - list optional features that are off in this deployment under "Not modelled", so the user can ask to add them -->
 
@@ -108,4 +122,5 @@ Read top to bottom: what users do, the parts of the system that make it work, th
 <!-- - this is content for the user
 - you can tell him to call e.g. the build skill after reviewing the plan
 - if there's a lot of gaps in the modelspec, you can tell him what is missing 
-- use simple language and bullet points-->
+- use simple language and bullet points
+- at most three asks for the user, one sentence each, in their words (e.g. "Which Azure environment runs the app?", "Who should be notified?") -->
