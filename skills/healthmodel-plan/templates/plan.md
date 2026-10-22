@@ -8,9 +8,24 @@ E.g. for a global AI chat application it could be
 - System dependencies, such as databases and APIs, are functioning as expected.
 -->
 
+## User flows
+<!-- - every user flow the model covers, so the user can check nothing is missing
+- each flow lists what it depends on and the signals that cover it; a flow without signals would show Unknown
+- mark values that are assumptions (defaults you chose) with "(assumed)"; numbers the user gave are not assumptions
+- list optional features that are off in this deployment under "Not modelled", so the user can ask to add them -->
+
+| User flow | What users do | Depends on | Signals | Health target | Alert |
+|-----------|---------------|------------|---------|---------------|-------|
+| Browse products | Find and view products | Product catalog: API, database, optional cache | Failed web requests, database CPU, cache server load | 99.9% (assumed) | None |
+| Complete a purchase | Pay and get an order confirmation | Save orders: API, database | Failed web requests, database CPU | 99.95% | When degraded or unhealthy |
+
+**Not modelled:** product reviews (turned off in this deployment).
+
 ## Diagram
 
 <!-- Show a conceptionally complete diagram with easy to read and understand entities
+- write for someone who doesn't know health models: plain names in the labels, no IDs (they stay in the modelspec), no jargon
+- user and system flows are virtual entities on top, Azure resources with their signals underneath; the same resource can appear under several flows with the signals that matter for that flow
 - use colors if possible
 - use swimlanes if available
 - add important concepts like limited impact or custom rollup types
@@ -36,7 +51,7 @@ flowchart TB
 
         SIG_HTTP["Failed web requests (HTTP 5xx)<br/>Total over 5 minutes<br/>Degraded above 5<br/>Unhealthy above 20"]:::signal
         SIG_CPU["Database CPU usage<br/>Average over 5 minutes<br/>Degraded above 80%<br/>Unhealthy above 95%"]:::signal
-        SIG_CACHE["Cache availability check<br/>External health report<br/>Healthy / Degraded / Unhealthy"]:::signal
+        SIG_CACHE["Cache server load<br/>Maximum over 5 minutes<br/>Degraded above 80%<br/>Unhealthy above 95%"]:::signal
 
         XX_ROOT --> XX_BROWSE & XX_CHECKOUT
         XX_BROWSE --> XX_CATALOG
@@ -60,8 +75,22 @@ flowchart TB
 
 **Colors:** green = customer journeys; blue = application flows; gray = required resources; orange with a dashed border = optional cache; amber = health signals.
 
-Read top to bottom: solid arrows mean **depends on**; dotted arrows connect resources to their **health signals**. Dependencies use **WorstOf**: the worst dependency health rolls up, subject to each entity's impact setting. The optional cache has **Limited** impact, so its failure cannot make the catalog unhealthy. Targets and thresholds are illustrative.
+Read top to bottom: solid arrows mean **depends on**; dotted arrows connect resources to their **health signals**. Each part takes the worst health of what it depends on. The optional cache has **limited impact**: when it fails, the catalog is at most degraded, never unhealthy. Targets and thresholds are illustrative.
 
+## What happens when something breaks
+<!-- 2-4 realistic failure scenarios for this workload, so the user sees what the model will show and who gets alerted. Use only names shown in the diagram above, and list every entity whose state changes, including other flows sharing the failed dependency and the root. -->
+
+| If this happens | The model shows | Alert |
+|-----------------|-----------------|-------|
+| The database is overloaded (CPU above 95%) | Product and order database, Show the product catalog, Save customer orders, Browse products, Complete a purchase and Storefront turn **Unhealthy** | Purchase alert fires |
+| The product cache is overloaded (server load above 95%) | Optional product cache turns **Unhealthy**; Show the product catalog, Browse products and Storefront only **Degraded** (limited impact) | None |
+| The API returns more than 5 errors in 5 minutes | Storefront API, Show the product catalog, Save customer orders, both journeys and Storefront turn **Degraded** | Purchase alert fires |
+
+## Assumptions
+<!-- defaults you chose where no source said anything, one short line each, so the user can correct them quickly -->
+
+- Browsing has the same 99.9% health target as the whole storefront.
+- Thresholds for failed requests and database CPU are common starting values, to tune after a week of real data.
 
 ## What to do next?
 <!-- - this is content for the user

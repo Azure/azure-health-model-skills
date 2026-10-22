@@ -30,7 +30,7 @@ E.g. for a global AI chat application it could be
 
 As first step, we have to decide which health models this modelspec should build, and who is responsible for them.
 
-Due to separeted teams or ownership, we might start with modelling a subset of the overall health and then others might build a model that references ours. -->
+Due to separated teams or ownership, we might start with modelling a subset of the overall health and then others might build a model that references ours. -->
 
 | Model Name | Purpose and platform/workload role | Owner and team/organizational/legal boundary | Tenant, subscription and resource scope | Sources or gap | Status |
 |----------------|------------------------------------|---------------------------------------------|-----------------------------------------|----------------------|--------|
@@ -40,8 +40,9 @@ Due to separeted teams or ownership, we might start with modelling a subset of t
 
 <!-- - this diagram should illustrate the agreed user and system flows
 - it can summarize or abstract the actual resource topology, except if a custom rollup or limited impact is involved
-- ONLY draw graph nodes for user flows, or system flows or resources that are referecend in this modelspec AND use their stable identities (replace the XX_)
+- ONLY draw graph nodes for user flows, or system flows or resources that are referenced in this modelspec AND use their stable identities (replace the XX_)
 - essentially it should show what they user cares about the most and which details will matter to provide the health expectations.
+- user and system flows are long-lived virtual entities, usually without signals; Azure resource entities with the signals sit underneath, so resources can be replaced without losing the flows' health history. The same resource can appear under several flows, with the signals that matter for each
 - it's fine to use other visualization tools if there's an establish preference
 - add only the most important signals to the diagram, if the signal will be a crucial data point
 
@@ -131,13 +132,27 @@ flowchart TB
 |-------------------------------|-----------------------------------|-----------------------------------------|-----------------------------------------|----------------------------|-------------------|--------|
 | <model ID; entity/diagram ID; logical, resource-backed, root or nested reference role> | <role; full resource/target ID if relevant; same-model relationships and rollup meaning> | <healthy, degraded, unhealthy and unknown meaning; supplied thresholds or open decisions> | <S-IDs with available locators; why this entity and role follow, or no supporting source available> | <gap references, alternatives, or none> | <pending, or explicitly accepted with reference below> | new |
 
+## Signals
+
+<!-- - one row per signal on an entity, using the signal IDs from the diagram
+- kinds: Azure resource metric (on a resource ID), Log Analytics KQL query (on a workspace ID), PromQL query (on an Azure Monitor workspace ID), or external health report
+- make each row precise enough that healthmodel-build can run it: metric namespace, name and aggregation, or the full query; time grain
+- a KQL query must return one row with one numeric value column
+- build on data that exists today (platform metrics, Application Insights tables the app already writes); new instrumentation is a `user input` gap, never the only signal of an entity
+- thresholds are health meaning: take them from sources, otherwise choose a sensible default and record it as an `assumption` gap with its reason
+- healthmodel-build fills Verification with the observed result (value, window, time) or the reason it couldn't verify -->
+
+| Signal | Entity | Kind and data source | Measurement | Degraded and unhealthy rule | Sources or gap | Verification | Status |
+|--------|--------|----------------------|-------------|-----------------------------|----------------|--------------|--------|
+| <signal ID> | <entity ID> | <kind; full resource, workspace or Azure Monitor workspace ID, or gap> | <metric namespace/name and aggregation, or query text; time grain> | <e.g. degraded > 5, unhealthy > 20; or proposal with gap> | <S-IDs or gap references> | <not run, or build result with S-ID> | new |
+
 ## Gaps and open decisions
 
 | Gap or conflict | Category | Affected items | Known evidence and alternatives | Required resolution and owner | Status |
 |-----------------|----------|----------------|--------------------------------|-------------------------------|--------|
-| <gap ID; missing, ambiguous, conflicting or unavailable evidence> | <research/lookup or user input> | <model/entity/flow/alert/intent IDs> | <S-IDs, known scope/time and competing interpretations, or no evidence> | <next check or user choice, responsible skill/user and completion evidence required> | new |
+| <gap ID; missing, ambiguous, conflicting or unavailable evidence> | <research/lookup, user input or assumption> | <model/entity/flow/alert/intent IDs> | <S-IDs, known scope/time and competing interpretations, or no evidence> | <next check or user choice, responsible skill/user and completion evidence required> | new |
 
-<!-- `research/lookup` covers discoverable facts, such as accessible source contents or scoped rule inventory. `user input` covers commitments, health goals, placement or preference decisions, and access/consent the user must supply. Separate factual lookup and value-choice gaps when both are missing. An available read may resolve a fact, not choose a commitment or grant access. A denied lookup can leave a research problem plus a user-input access/consent gap; do not repair permissions.
+<!-- `research/lookup` covers discoverable facts, such as accessible source contents or scoped rule inventory. `assumption` covers defaults the agent chose where sources are silent (thresholds, windows, impact, alert severity); they don't block the plan and the user can change them later. `user input` covers commitments, health goals, placement or preference decisions, and access/consent the user must supply. Separate factual lookup and value-choice gaps when both are missing. An available read may resolve a fact, not choose a commitment or grant access. A denied lookup can leave a research problem plus a user-input access/consent gap; do not repair permissions.
 
 Do not accept affected intent until evidence is resolved or the user explicitly confirms the concrete intent despite the gap. Record that confirmation as an S-ID; retain any unresolved observation gap without claiming measurement. -->
 

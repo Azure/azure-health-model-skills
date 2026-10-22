@@ -1,163 +1,159 @@
 ---
 name: healthmodel-build
-description: "Discover and verify signals from a designated modelspec; handle standalone metric, KQL or PromQL measurement questions; author reviewable Bicep/ARM or Terraform AzAPI configuration from accepted intent; or apply reviewed exact operations with separate explicit approval. Discovery and queries are read-only, proposals do not execute writes, and apply is independently gated."
+description: "Build and deploy an Azure Monitor health model from a plan: verify that every signal returns real data, pick the deployment method that fits the project (Bicep, Terraform AzAPI, az CLI or az rest), generate it, deploy after the user approves the exact change, and confirm the signals evaluate. Use whenever the user wants to create, implement, deploy or change a health model, its entities, signals, relationships, rollup or alerts, turn a healthmodel plan or modelspec into infrastructure code, or write and test a metric, KQL or PromQL health signal, even if they don't say 'build'."
 ---
 
-# Build health model signals and configuration
+# Build a health model
 
-## Foundations
+Turn an agreed plan into a working health model: every signal returns real data, the deployment fits the project, and nothing changes in Azure until the user says yes to the exact change.
 
-Read the [Azure Monitor health models CLI guide](https://learn.microsoft.com/en-us/azure/azure-monitor/health-models/cli?tabs=cli-bash) for basic native operations and [health-model concepts](https://learn.microsoft.com/en-us/azure/azure-monitor/health-models/concepts) for the domain.
+## Where to look things up
 
-- Entities represent meaningful flows, resources or components. Each model has a root entity.
-- Signals provide health evidence from Azure metrics, Log Analytics Kusto queries, PromQL or external reports. Reusable definitions and entity-bound instances have different identities.
-- Relationships propagate dependency health. A nested model contributes its root state through a local resource entity.
-- Authentication settings connect signals to the model's identity. A caller's successful query does not prove model access.
-- Configuration, evaluated health and history are different evidence. Generated commands need validation against the selected native contract.
+Don't guess syntax, fields or commands. Look them up for the API version you use (`2026-11-01` unless the project pins another). [templates/main.bicep](templates/main.bicep) shows every building block once.
 
-The CLI tutorial includes installation, login, grants, generated traffic, reports and cleanup. Treat it as learning material, not permission to run those steps. Its example thresholds are not defaults. Apply the effect and approval gates below before any operation.
+| What | Where |
+|------|-------|
+| Concepts, signals, rollup, permissions | [concepts](https://learn.microsoft.com/azure/azure-monitor/health-models/concepts), [signals](https://learn.microsoft.com/azure/azure-monitor/health-models/signals), [rollup](https://learn.microsoft.com/azure/azure-monitor/health-models/rollup), [permissions](https://learn.microsoft.com/azure/azure-monitor/health-models/create#permissions-required), [FAQ](https://learn.microsoft.com/azure/azure-monitor/health-models/health-models-faq) |
+| Resource schema for Bicep, ARM and Terraform AzAPI | [healthmodels](https://learn.microsoft.com/azure/templates/microsoft.cloudhealth/2026-11-01/healthmodels), [entities](https://learn.microsoft.com/azure/templates/microsoft.cloudhealth/2026-11-01/healthmodels/entities), [relationships](https://learn.microsoft.com/azure/templates/microsoft.cloudhealth/2026-11-01/healthmodels/relationships), [signal definitions](https://learn.microsoft.com/azure/templates/microsoft.cloudhealth/2026-11-01/healthmodels/signaldefinitions), [authentication settings](https://learn.microsoft.com/azure/templates/microsoft.cloudhealth/2026-11-01/healthmodels/authenticationsettings) |
+| REST operations, for `az rest`, PowerShell or any HTTP client | [REST API](https://learn.microsoft.com/rest/api/health-models/operation-groups) |
+| CLI extension | [az monitor health-models](https://learn.microsoft.com/cli/azure/monitor/health-models), [CLI tutorial](https://learn.microsoft.com/azure/azure-monitor/health-models/cli) |
+| A full Bicep example | [Bicep tutorial](https://learn.microsoft.com/azure/azure-monitor/health-models/tutorial-bicep) |
+| Metric names per resource type | [supported metrics](https://learn.microsoft.com/azure/azure-monitor/reference/supported-metrics/metrics-index) |
+| Running signal queries | [metrics CLI](https://learn.microsoft.com/cli/azure/monitor/metrics), [Log Analytics query API](https://learn.microsoft.com/azure/azure-monitor/logs/api/overview), [PromQL API](https://learn.microsoft.com/azure/azure-monitor/metrics/prometheus-api-promql) |
+| Generic tools | [az rest](https://learn.microsoft.com/cli/azure/reference-index#az-rest), [Invoke-AzRestMethod](https://learn.microsoft.com/powershell/module/az.accounts/invoke-azrestmethod), [AzAPI provider](https://registry.terraform.io/providers/Azure/azapi/latest/docs), [deployment modes](https://learn.microsoft.com/azure/azure-resource-manager/templates/deployment-modes) |
 
-## Goal
+Use the tools that are already there and install nothing: the core Azure CLI (`az rest`, `az deployment` and `az monitor metrics` need no extension), the `health-models` extension if installed (it pins an older preview API), Azure PowerShell, an Azure MCP server, or REST with an ARM token. If nothing can reach Azure, still write and validate the files, and hand over the commands.
 
-Help the user find measurements that support their health requirements, turn accepted health meaning into reviewable native configuration, or apply an already reviewed change. Report what was verified, what remains unknown and which operations are executable.
+## Workflow
 
-## Desired input
+Show the user where you are with a short checklist and keep it updated:
 
-| Task | Starting input | Result |
-|------|----------------|--------|
-| Signal discovery/checking | Designated modelspec with signal requirements, known resources/sources and consented read scope | Requirement-linked checks, coverage gaps and per-resource-type evidence linked from that modelspec |
-| Measurement/query | Measurement question, source, scope and window | Attributable result, or an exact unexecuted query and verification gap |
-| Configuration authoring | Accepted intent and a specific requested change | Reviewable configuration and proposed operations, not writes |
-| Approved application | Reviewed exact-operation artifact and separate explicit approval | Scoped execution outcomes and readback evidence |
+1. Read the plan
+2. Verify signals
+3. Choose how to deploy
+4. Generate and validate
+5. Get approval
+6. Deploy
+7. Confirm it works
+8. Update the modelspec
 
-The last three tasks work independently without a new modelspec, another skill or an earlier planning/build session. Keep established artifacts, supported project formats and user preferences. Ask only for missing facts or choices needed by the selected task.
+A request can start in the middle (for example "test this KQL signal" or "deploy the reviewed Bicep"). Do the steps it needs and skip the rest.
 
-## Terminology
+### 1. Read the plan
 
-- **Intent** is the accepted user value, health meaning and ownership boundaries. Resource inventory alone does not define it.
-- **Measurement contract** identifies the source, population, units, dimensions, window/instant, aggregation, grain and required result cardinality.
-- **Candidate/check** links a requirement to one exact metric selection or resolved query and its resource/source binding. Different bindings need distinct check evidence.
-- **Verification** distinguishes source-definition evidence, actual execution, numeric validity and model-identity evaluation. None substitutes for the others.
+The plan is usually `modelspec.md` and `plan.md` from `healthmodel-plan`; it can also be what the user said in the conversation. Collect the target scope, entities, relationships, rollup, signals and alerts, and check whether a model already exists (then this is an update: read it first).
 
-## Select the branch and effect boundary
+Aim for a fully working model with little user intervention. Use the plan's values, including its assumptions. If a value is missing (threshold, window, impact, severity), choose a sensible default, record it as an `assumption` and continue. Ask only when the plan doesn't say what the model should cover; if there's no plan at all and the request is more than a single signal, suggest `healthmodel-plan` first.
 
-Choose the requested task, not a mandatory sequence:
+Look up facts yourself: resource IDs, workspace IDs, metric names. Find the deployed workload from the project's deployment configuration and environment files, outputs of earlier deployments, then Azure itself (resource groups by name or tags, Resource Graph).
 
-- [Discover and verify signals](#discover-and-verify-signals) investigates the designated modelspec's requirements with read-only checks. It does not accept health meaning.
-- [Measure or propose signals](#measure-or-propose-signals) answers standalone questions without a modelspec or accepted intent. Native signal proposals require accepted intent.
-- [Author configuration](#author-configuration) produces reviewable artifacts only.
-- [Apply reviewed changes](#apply-reviewed-changes) requires a reviewed artifact, separate exact approval and mandatory [operation checks](references/operations.md) before any write.
+A failed or blocked lookup only blocks the steps that depend on it. Record the reason, take the next source, and keep doing everything else: write and validate the files, check the region, verify the signals you can reach.
 
-Intent acceptance, scope consent, exact-operation approval and execution evidence are separate. Selecting this skill, accepting a modelspec, citing a source or approving read access does not approve writes. Drafting, validation and signal proposals never execute Azure writes.
+### 2. Verify signals
 
-Use only already available authenticated interfaces within the agreed scope. Measurement queries must be read-only by effect, regardless of HTTP method. A probe that can mutate business or measurement state is not a read-only check: keep it proposal-only until the user separately approves its exact target and effects, then use the approved-application gates. Do not auto-install, restore providers/modules, log in, repair authentication, grant access or run cleanup.
+A signal that returns nothing leaves its entity Unknown forever, and a wrong unit makes a threshold meaningless. Check every signal against the real data source before deploying. All of this is read-only.
 
-Read only the selected branch and its mandatory references. Before drafting or running a measurement, read the corresponding [metrics](references/metrics.md), [KQL](references/kql.md) or [PromQL](references/promql.md) checks. Before discovery/check recording or a signal-binding proposal, read the relevant [signal checks and bindings](references/signals.md).
+- **Metric**: confirm the metric exists on the actual resource with the aggregation and time grain you need, then read its real values for the last day.
+- **KQL**: run the exact query on the workspace. It must return one row with a number, also when nothing happened: a null value makes the signal Unknown in every quiet window (`summarize count()` without `by` returns 0). Azure uses only the first row.
+- **PromQL**: run the exact instant query on the Azure Monitor workspace. Counters need `rate()`. Expect one series.
 
-For model-linked work, preserve accepted model purposes, team/organizational/legal ownership boundaries and platform/workload roles. These are planning metadata, not native resource kinds or schema properties. Shared AKS cluster health stays in the platform owner's model; workload models keep workload-specific health/flows and reference the platform model without duplicating cluster-health ownership. Retain distinct workload-specific roles of the same Azure resource. A standalone query or unrelated routine edit needs no new modelspec or diagram.
+Watch for:
 
-Establish consent and required caller/model access for each affected model and scope separately, including referenced read targets. A boundary, diagram, nesting reference or another model's approval grants no access across teams, organizational units, legal or tenant scopes. Unknown owners, targets, consent, access or selected contracts stay explicit source-backed gaps; affected links/operations are unverified and non-executable. Query results do not accept changed intent or authorize writes.
+- **Start simple.** A count of failed requests is a good first signal: no failures is healthy, also when there was no traffic. Say whether there was traffic. A metric filtered to a value that never occurred (a 5xx or 429 dimension) has no data and stays Unknown; count those failures with a query that returns 0 instead.
+- **Units.** `dataUnit` is only a label. Compare values and thresholds in the same unit (percent 0-100 vs ratio 0-1, ms vs s).
+- **Would it fire today?** If an assumed threshold is already crossed by normal traffic, set it from the observed baseline and note the change. If it comes from a user commitment, keep it: crossing it is a real finding.
+- **Your access isn't the model's access.** The model reads with its managed identity, which needs its own roles.
+- Don't generate traffic or send health reports to make a signal look verified.
 
-## Discover and verify signals
+Show the results as a table:
 
-1. Read the designated modelspec and relevant referenced sources. Preserve its requirement, flow, entity and source IDs and intended user value. Inventory every in-scope Azure metric selection and Kusto/PromQL query, including each resolved entity/source/parameter binding of a shared definition. Map requirements to candidates with resource type/instance, source/workspace, measurement contract and deployment state. An unknown source or requirement stays an explicit gap, not an invented signal. If the designated modelspec is missing, identify or request the intended existing modelspec; do not create a substitute.
-2. Discover available authenticated read tools and applicable installed skills. Use supported capabilities for the intended source, whether CLI, SDK, MCP or another documented interface. No particular CLI or skill is required. Availability grants no access: confirm the exact scope and consent before reading. Missing capability, deployment or access leaves an unverified check; do not install tools, repair login, grant roles or change telemetry collection.
-3. Follow [Measure or propose signals](#measure-or-propose-signals) and the source-specific checks for every candidate. Verify Azure metric definitions against the actual resource, not a catalog alone. Resolve Kusto tables/columns and Prometheus metric types/labels at the intended source. Where an authorized deployed source has accessible telemetry, execute each exact selection or resolved query and inspect actual values, coverage, cardinality and errors. Do not generate traffic, send external reports or deploy anything to manufacture evidence.
-4. Record definition existence, execution outcome, numeric validity and model-identity/evaluation evidence separately. Claim verified measurement only for the exact executed selection/query, binding and window supported by a complete response and the required numeric contract. Syntax review, documentation, metadata or supplied results are not live verification. Empty, null, partial, denied, missing-series, non-finite, fallback and unexecuted outcomes remain visibly unverified with the concrete reason and next check.
-5. Reconcile the candidate census against check IDs before reporting completion. Every in-scope metric selection and resolved Kusto/PromQL binding must have a result or named unverified outcome. Report verified and unresolved totals separately. A successful shared definition check does not verify other bindings; a changed query, script or measurement contract needs new attributable evidence.
-6. Save actual invocations and collected observations using the mandatory [discovery evidence contract](references/signals.md#discovery-evidence). Keep one Markdown file per evaluated Azure resource type, with distinct instance/check/run evidence. Link the specific files and check anchors from the modelspec's affected requirement, signal, entity, source and gap records using its existing structure. Report unsaved files or links and the reason separately; do not claim persistence or all-verified coverage while gaps remain.
+| Signal | Source | Observed (last 24h) | Would be | Result |
+|--------|--------|---------------------|----------|--------|
+| failed-checkout-requests | law-prod | 0 to 3 per 5 min | Healthy, Degraded at peak | ✅ verified |
+| api http-5xx | app-storefront | no datapoints | Unknown | ⚠️ no data yet |
 
-## Measure or propose signals
+If a signal can't work because its data doesn't exist (a custom event nobody sends, a metric the resource doesn't have, an empty table), swap in the closest signal on data that exists today: a platform metric of the resource, or the request, dependency or exception telemetry the app already writes. Keep the meaning and the user's thresholds where they still apply, record the swap as an `assumption`, and keep the original as a gap with the code change it needs. A model that evaluates beats one that waits for instrumentation.
 
-1. Establish the measurement question, source/resource/workspace, scope, time window, units, grain and dimensions. Ask only for missing facts required to avoid ambiguity.
-2. Run or draft through an available documented read surface for that source. Apply the mandatory [metrics](references/metrics.md), [KQL](references/kql.md) or [PromQL](references/promql.md) checks before drafting or execution. If execution is unavailable, return the exact unexecuted query and the verification gap.
-3. For each result, report: full query/selection, full scope ID, time window or instant, filters/dimensions, units (`dataUnit` or native unit), effective grain/step, row-or-series cardinality, numeric samples and the record used for evaluation, caller/model identity, warnings/errors, and gaps. Where native signal query contracts require one numeric record, enforce exactly one. Under that contract, multiple returned records are a verification gap because Azure uses the first silently; standalone measurements retain their requested cardinality/grain. Distinguish measured zero from empty, null, partial, denied, fallback, and unexecuted outcomes. Check telemetry coverage before interpreting zero as healthy. Supplied results remain supplied, not new execution. Never invent telemetry.
-4. Model signal proposals need user-accepted intent, but no specific skill or file. Apply the [intent gate](#establish-accepted-intent-and-scope) to new or changed health meaning.
-5. For proposal payloads, read [bindings](references/signals.md). Return a named native definition/instance proposal with API-valid names and bindings, intended health meaning, unresolved checks, and consumer impact for shared definitions. Any unresolved required name stays an explicit gap, not executable output.
-6. Identify state-changing probes and their exact targets and effects separately. Proposing or validating a signal does not authorize such a probe.
+If a resource isn't deployed or a read is denied, mark the signal unverified with the reason and keep going. The user decides whether to deploy unverified signals.
 
-## Author configuration
+### 3. Choose how to deploy
 
-### Establish accepted intent and scope
+Fit the project, so the health model lives where the rest of the infrastructure lives:
 
-- Accept intent from conversation context or any user-provided file.
-- When a modelspec is designated for model-linked work, carry its path through the handoff and use it for bounded progress/evidence updates. Consume supplied flow objectives, alert placements and verified rule references without inventing missing choices or new native schema properties. Their presence or row Status does not establish intent acceptance.
-- If intent sources conflict, ask which source is authoritative before authoring. Missing, ambiguous or conflicting evidence may remain in a draft, but resolve it or obtain explicit user confirmation before accepting affected intent. Keep any unresolved observation gap explicit.
-- Treat changes to model/ownership boundaries, nesting, thresholds, rollup, impact logic, or entity/signal health semantics as changed health meaning. Require user acceptance of the updated intent for each affected model before authoring those semantic changes.
-- For cosmetic renames or writable-field edits that do not change health meaning, reuse accepted intent and the specific request.
-- If accepted intent is missing for a new model, new scope, or changed health meaning, stop and report the gap.
-- Access permission or a "build it" request is not acceptance of unseen intent.
+| The project has | Use | Why |
+|-----------------|-----|-----|
+| Bicep | A separate Bicep file next to the existing infra, e.g. `infra/healthmodel.bicep` | Reviewed like the rest; separate, so health model changes don't redeploy the app |
+| Terraform | `azapi_resource` with the `Microsoft.CloudHealth` types | The azurerm provider has no health model resources |
+| ARM JSON | ARM resources of the same types | Same as Bicep |
+| No infrastructure code, or a one-off change | A saved script of REST calls, or the CLI extension for small changes | Repeatable and reviewable |
 
-Then fix the operating scope:
+Pick the method that fits and say why in one line. Ask only if the user asked for something else or the project gives no hint at all.
 
-- establish each target model, tenant, subscription, resource group and referenced model ID, with independently agreed scope and required access
-- read current affected configuration when the change depends on existing writable state
-- identify missing fields or evidence that block a safe update
+If the plan names no target, use the workload's resource group and the nearest region where health models are available (`az provider show -n Microsoft.CloudHealth` lists them), and record it as an `assumption`. The docs suggest a different subscription or region from the monitored resources, so the model keeps reporting when they fail; mention it in the approval.
 
-### Produce the proposal
+### 4. Generate and validate
 
-Use a selected supported contract for each changed operation and record its API version. Keep fields valid for that version.
+Start from [templates/main.bicep](templates/main.bicep) and the plan's IDs, and check every property against the schema reference. The traps the reference doesn't make obvious:
 
-Before authoring, read [contract selection](references/contract.md#select-the-contract) and every section relevant to the change:
+- **Root entity**: created with the model and named like it. Don't declare a second root; relationships point to it by name.
+- **Flows and resources**: user and system flows are virtual entities without an Azure resource binding and usually without signals; the resource entities underneath carry the signals. Flows outlive resources and keep their health history when a resource is replaced, so never delete and recreate a flow entity to change what's underneath. The same Azure resource can back several entities, one per flow, each with that flow's signals.
+- **One data source per signal group type per entity**: for a second workspace, add a child entity.
+- **Signal definitions**: editing one changes every entity that uses it, and per-entity threshold overrides aren't documented, so use a separate definition for different thresholds.
+- **Permissions**: Azure grants the model identity nothing. Add its role assignments explicitly; they are a separate line in the approval.
+- **Bicep**: there are no float literals, so write `json('99.9')`. Local Bicep may lack CloudHealth types (warning BCP081); then `bicep build` only checks syntax.
+- Avoid `Dynamic` thresholds until they're documented for your API version.
 
-- [Entities and relationships](references/contract.md#model-and-relationships)
-- [Nested model-resource references](references/contract.md#nested-health-models)
-- [Rollup and impact](references/contract.md#rollup-and-impact)
-- [Custom signal groups](references/contract.md#custom-signal-groups)
-- [Signal bindings](references/contract.md#integrate-signal-bindings)
-- [Bounded edits and removals](references/contract.md#bounded-edits-and-removals)
+Updating an existing model:
 
-Preserve repository conventions:
+- Read the current configuration first and keep what you aren't asked to change.
+- A PUT (and every Bicep or Terraform resource) writes the whole resource, so properties you leave out are reset.
+- Resources missing from a template are not deleted. Deletions are explicit operations, ordered so relationships go before entities and entities before the definitions they use.
+- Discovered entities (`discoveredBy`) belong to discovery rules and can't be deleted manually.
 
-- Keep the project’s current supported format instead of forcing a format migration.
-- If an output is generated, edit the declared source inputs and run the project’s declared generator path. Do not bypass with hand-authored replacement artifacts.
-- Use provided signal instance names from accepted inputs or current readback. Do not invent or silently rename signals. Include all affected references and group memberships when renaming.
-- Preserve unrelated writable fields. Use explicit removals when requested. Omission is not a reliable removal method.
-- Keep identity/authentication assumptions explicit and separate from ordinary model edits.
+Validate before asking: `bicep build`, `terraform validate` (if already initialized) or a dry review of the script. If available, run a what-if or `terraform plan`: it reads Azure but changes nothing, and gives the user the exact diff.
 
-For a new Bicep model, [templates/main.bicep](templates/main.bicep) is optional starter structure only.
+### 5. Get approval
 
-### Check and hand off
+This is the one point where the user always steps in. Show one short summary and end with a yes/no question:
 
-- Validate every emitted Bicep/JSON path, nesting, and value type against the selected writable request schema.
-- Run available local structural checks for emitted artifacts.
-- If a required check is unavailable or fails, report it and mark related operations non-executable.
-- Keep relationship direction and endpoint mapping evidence-grounded. If ambiguous, report a blocking gap instead of guessing.
-- For nesting, bind a local entity to the exact referenced model resource under the selected API/format contract. Its contribution is the referenced root state, not an ARM model hierarchy or a relationship between endpoints in different models. Keep unknown links non-executable and report self/circular proposals as gaps. A reference is not evidence of source-model health or permission.
+- target: subscription, resource group, model, region
+- method and the exact command that will run
+- what gets created, changed or deleted (counts and names)
+- role assignments, as their own line
+- assumptions made during the build (target, changed thresholds, swapped signals)
+- signals that are still unverified, and how many signals will start Unknown because they have no data yet
+- whether a parent, or the root, can show Healthy while most of its children are Unknown: `WorstOf` doesn't count Unknown children, so a single healthy child makes the parent green
 
-Return:
+The approval covers exactly this change. If the files, parameters, target or method change afterwards, ask again. In a non-interactive run, ask the question anyway and stop there, without deploying.
 
-- configuration paths or bounded diff
-- proposed operations in dependency order, grouped by affected model/scope, with exact target IDs, operation type, selected API version, and expected effects
-- deployment scope/mode and resolved parameters where relevant
-- preconditions for each target (reviewed baseline/readback source and observation time, or "must not exist" for new targets)
-- missing inputs or checks that block execution
-- unresolved targets or placeholders marked as non-executable
-- identity/authentication changes and removals listed separately from ordinary edits
+### 6. Deploy
 
-An unchanged artifact does not prove target state drift has not changed. The operation list is for review. It is not write approval.
+- Use the existing login and tools; pass the subscription and resource group explicitly on every call.
+- Run only what was approved. On the first error, stop, show it, and propose a fix rather than retrying or trying something else.
+- Don't log in, install tools or extensions, run `terraform init`, or make any change that wasn't in the approved summary.
 
-## Apply reviewed changes
+### 7. Confirm it works
 
-1. Start only from a reviewed artifact that lists tenant, subscription, full resource IDs, referenced content, parameters, each operation, and expected effects, and from explicit user approval of that exact set. If any part of that exact approval is missing, stop and wait. modelspec acceptance, broad "build and apply", another model's review, or approval of a different operation set is not consent. For multi-model work, check accepted intent, scope consent and exact-operation approval separately for each affected model/scope. Approval for one does not cover another.
-2. Use only already available authenticated interfaces. No auto-install, login repair, retries, rollback or cleanup. Grants, deletes, annotations, discovery writes, explicit external reports, state-changing probes and unrelated resource effects are separate writes that each need explicit user approval and are never implied by model update approval. Use [operation checks](references/operations.md) for execution syntax and validation boundaries.
-3. Immediately before each write, recheck caller identity, tenant/subscription, explicit per-call scope, current target preconditions, and approved artifact identity. Pass approved tenant, subscription, and full resource IDs explicitly on each call, and reject any scope mismatch. Denied, partial, or uncertain precondition reads block the write. Any change in artifact, params, scope, effects, or drift requires renewed explicit approval. Check required referenced-model access without silently expanding scope or granting permissions; unknown access blocks the affected operation.
-4. Execute only the approved subset. If approval is partial, run only that subset. If approval is withdrawn or changed after writes begin, stop further writes and report completed operations. Do not run unapproved diagnostic or probing writes. On any operation failure or uncertain response, stop further writes and reconcile read-only.
-5. After writes, read back affected native configuration and compare against the reviewed expected state for the same scope, including intended entities, relations, signals/groups, bindings, and preserved unrelated writable fields. If mismatched, stop further operations, report diffs by resource ID, and wait. Do not autocorrect. For other separately approved effects, reconcile against their documented native readback rather than assuming a model-configuration read proves them. If operation completion or evaluated status is pending, report unknown until confirmed by attributable readback evidence.
-6. Report actual outcomes as success, failure, unknown, or partial, plus source timestamps/windows and remaining verification gaps. Report denied, throttled, truncated, or partial reads and writes explicitly as unverified coverage where applicable. Provisioning or request success alone is never proof of configuration match or evaluated health. Keep approval and readback evidence needed for verification in a short clause with source, scope, caller identity, and time.
+Provisioning `Succeeded` means the configuration was saved, not that health is evaluated.
 
-## Conversation and artifacts
+- Read back the model, entities and relationships (CLI extension or REST API) and compare them with what you deployed.
+- Wait for the first evaluation (the refresh interval plus a few minutes; new role assignments can take longer), then read each signal's `status`: `healthState`, `value`, `reportedAt`, `error`.
+- An `error` mentioning authorization means the model identity lacks a role or it hasn't propagated yet.
+- Show a final table of entity, signal, state, value and error, and a small top-down mermaid diagram colored by state. Mark anything still pending as unknown rather than healthy, and say when a green parent rests on only a few known children.
 
-- Keep replies short: outcome, changed item/check IDs, blocking gaps and links to detail. Do not repeat artifact contents in chat.
-- For a designated modelspec, follow the [planning-owned modelspec contract](../healthmodel-plan/templates/modelspec.md), not a copied template here. Update only affected rows with progress, blockers, dated decisions and attributable evidence. Preserve unrelated content, model/ownership boundaries and model/entity/source identities. Any requested diagram refinement stays top-to-bottom and consistent with the entity plan.
-- Use the modelspec's current Status vocabulary and conventions in every item table: `new`, evidence-backed `done`, `problem: <concrete reason>`, or an established additional status. Classify discoverable facts as `research/lookup`; commitments, preferences and required access/consent decisions are `user input`. A factual lookup cannot make a user decision.
-- Changed health meaning stays pending user acceptance. Row completion, intent acceptance, operation approval and observed health remain separate.
-- If the modelspec is unavailable or unwritable, report the unsaved update and reason. Do not invent a replacement or claim persistence. Saved discovery evidence is not a competing progress document or substitute modelspec; distinguish saved files from unsaved modelspec links.
-- Standalone answers without a designated modelspec need no new modelspec, evidence files or findings index. Discovery's per-type files are required only for its check-evidence branch.
+### 8. Update the modelspec
 
-## Preserve source provenance
+If there is a modelspec, update only the affected rows:
 
-- When a modelspec, entity plan or other source-backed intent is supplied, preserve its source IDs (for example `S1`, `S2`), labels, locator/version references and entity derivations in human review artifacts. Follow the [planning-owned modelspec contract](../healthmodel-plan/templates/modelspec.md) for shared records. Accessible paths/files/URLs can replace copied contents; read relevant material before relying on it. Full Azure resource IDs suffice for identity, with decision-relevant facts, scope/consent, rationale and evidence rather than property dumps. Do not invent native API properties to carry citations.
-- Keep originals unchanged. Do not invent unavailable source content or locators, or present a summary as a quotation. Preserve source revision/time and distinguish supplied facts, observed results and proposals/inferences. Record actual timezone-bearing referenced/collected-at time separately from original source/event time. For each material input/decision, retain attribution, S-ID, actual available input/decision time and separate recorded-at time; unknown original time or timezone stays explicit, never backdated from capture time.
-- When retaining new material, assign a new unique number and descriptive label without renumbering supplied IDs. Keep existing citations resolvable and retain version identity when a cited source changes. Do not copy sensitive originals without agreement; exclude credentials and record redaction without copying secrets.
-- A source citation is provenance, not intent acceptance, approval, query execution or proof of health. New evidence that changes accepted health meaning makes that intent pending again.
+- **Signals**: fill Verification with the observed result or the reason it couldn't be verified, set Status to `done` or `problem: <reason>`.
+- **Entities**: Status `done` once deployed and evaluating.
+- **User input and decisions**: the deployment method and the approval, with time and who approved.
+- **Shared source material**: verification runs and deployment results as new `S<n>` entries (command, scope, time).
+
+Keep the reply short: what was verified, what was deployed, what's left. Don't repeat the files.
+
+## Rules that keep the user safe
+
+- Reads (queries, metric lists, what-if, plan) are fine within the agreed scope.
+- Writes need the user's yes to that exact change: deployments, role assignments, deletions, health reports (they create or overwrite a signal), discovery rules.
+- Don't invent health meaning, and don't silently rename, swap or drop signals: every change shows up in the summary.

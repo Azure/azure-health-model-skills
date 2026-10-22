@@ -1,9 +1,14 @@
 ---
 name: healthmodel-plan
-description: "Plan to build an Azure Monitor health model. Following health model practices and concepts and delivering on a detailed modelspec and plan."
+description: "Plan an Azure Monitor health model for a workload: explain health modeling concepts, derive user flows, system flows, entities, signals and alerts from the project's code, infrastructure and docs, plan one complete model that covers every user flow end to end with sensible defaults, and write a reasoned modelspec.md plus a visual, user-facing plan.md. Use whenever the user wants to design, plan, scope, review or update a health model, asks what health means for their app, or asks how health modeling, entities, signals, rollup or health objectives work, even if they don't say 'plan'."
 ---
 
 # Health model plan
+
+## First check there is something to plan from
+- look at the conversation and the working directory before anything else
+- if the user wants a plan but there's no information about the workload at all (no code, no docs, nothing in the conversation), skip the reading below and go straight to [When to ask the user](#when-to-ask-the-user)
+- a question about concepts only needs no workload, answer it as described in [Terminology](#terminology)
 
 ## Health theory foundation
 - read this to learn about health modelling https://learn.microsoft.com/en-us/azure/well-architected/design-guides/health-modeling
@@ -12,12 +17,14 @@ description: "Plan to build an Azure Monitor health model. Following health mode
 ## Goal of this skill
 Explain health modelling concepts and help the user build a health model plan or update an existing health model or plan.
 
+The plan aims at one complete, fully working health model with little user intervention: every user flow is covered end to end, the agent chooses sensible defaults where sources are silent, and the user is only asked for information that can't be found or reasonably assumed.
+
 ## Agent guidelines
 - ideally the majority of the work is done by the agent
-- ideally the skills is invoked in a project or environment with files or other information available about a workload or application
-- if its not possible to write files, the agent should find other ways to keep track and inform the users and provide a final plan
-- as a result there should be a easy to read, visual plan.md that represents the health model the agent suggests to build.
-- additionally the skill will create a modelspec.md with where it details out the full reasoning
+- ideally the skill is invoked in a project or environment with files or other information available about a workload or application
+- if it's not possible to write files, the agent should find other ways to keep track and inform the users and provide a final plan
+- as a result there should be an easy to read, visual plan.md that represents the health model the agent suggests to build.
+- additionally the skill will create a modelspec.md where it details out the full reasoning
 - use research and subagents and use native plan and todo tools where available
 
 ## Desired input
@@ -38,12 +45,12 @@ If you can't find any of the information or there's a lack of information, repor
 
 Answer concept questions from the context the user already provided. Use plain, concrete language. Do not require an interview, modelspec, or another skill invocation for a concept-only answer.
 
-This are the important health modelling terms that we want to introduce to the user:
+These are the important health modelling terms that we want to introduce to the user:
 
-- **Entities** represent user flows, system flows, Azure resources or any other component required to build the health model. Alerts are on the entities, but also you can configure the health rollup. Entities have their own health state and health history and external health reports are sent to entities. Deleting an entity also make you lose it's history. Each health model comes with a root entity that has the same name as the health model.
-- **Signals** provide health evidence. They can be based on Log Analytics Queries, Azure Monitor metrics or Azure Monitor Workspace PromQL queries. If a signal is deleted, you'll lose it's health history. There are also signal aggregation groups, that allow multiple signals to have a custom rollup.
+- **Entities** represent user flows, system flows, Azure resources or any other component required to build the health model. Alerts are on the entities, but also you can configure the health rollup. Entities have their own health state and health history and external health reports are sent to entities. Deleting an entity also makes you lose its history. Each health model comes with a root entity that has the same name as the health model.
+- **Signals** provide health evidence. They can be based on Log Analytics Queries, Azure Monitor metrics or Azure Monitor Workspace PromQL queries. If a signal is deleted, you'll lose its health history. There are also signal aggregation groups, that allow multiple signals to have a custom rollup.
 - **Relationships** propagate dependency into entity health. At the top level, the entities should have a relationship to the health model root entity.
-- **Signal Definition** signals can be saved as resuable definitions, which is the recommended way to manage them. Their thershold can be overridden on the entity level.
+- **Signal Definition** signals can be saved as reusable definitions, which is the recommended way to manage them. Their threshold can be overridden on the entity level.
 - **Health objectives** how much percentage of time an entity is expected to be healthy.
 - **Health States** define the condition of an entity based on its signals and relationships.
   - **Healthy** means working as expected.
@@ -56,19 +63,21 @@ This are the important health modelling terms that we want to introduce to the u
 - Health can be of an azure resource, e.g. VM, but health modelling is ultimately about aggregating a lot of lower level health signals and roll them up into what is meaningful for the user or business
 - Health models can be nested, to allow others to directly consume aggregated health.
 
-### How to build a health model with this skill
+## How to build a health model with this skill
 - before you start, read [the modelspec template](templates/modelspec.md) and the [plan template](templates/plan.md)
 - the COMMENTS are important for YOU as the AI.
 - create a copy of the modelspec template and this will be the working document for the remainder of the planning
 - in the end create a plan.md that summarizes the health model and the decisions made and is easy to understand
+- write only these two files, to `docs/healthmodel/` unless the user or the project already has another place; don't edit other files, create branches or commit, the user reviews the plan first
+- plan.md is for people who don't know health models: plain names instead of IDs, no jargon (say "takes the worst health of what it depends on", not WorstOf; no burn rates; no Azure or tooling terms like action group, deployment hook or metric names, say what they mean instead), short sentences, failure scenarios only with names from its own diagram, and the assumptions as a short list; keep the template's sections, table columns, signal nodes and color legend
 - if you talk to the user, keep your answers short, concise and informative
 - don't repeat details that are in the modelspec as well
-- if the modelspec becomes to large, it's fine to split it into multiple files
-- use awk or other tools to managed the content in the modelspec if its more efficient
+- if the modelspec becomes too large, it's fine to split it into multiple files
+- use awk or other tools to manage the content in the modelspec if it's more efficient
 - adhere to the output shape and keep it as shared progress/source contract
 - create or refine the modelspec and entity plan from conversation context or any user-provided file
 - the user can also point to an existing modelspec or ask for a different way to keep track
-- treat the modelspec as "code", so don't add prosa, but proofable, reliable information in a clear structure
+- treat the modelspec as "code", so don't add prose, but provable, reliable information in a clear structure
 
 ### Capture context and sources
 - at the top most of the modelspec are the user flows, which is what other people, stakeholders, see and expect from the health model subject
@@ -80,15 +89,51 @@ This are the important health modelling terms that we want to introduce to the u
 - in the modelspec there's a mermaid diagram as example, but if there's another established pattern the user prefers, that's fine too
 
 ### Derive entities and resolve gaps
-- when come up with entities, record it's idendity and why it needs to exist in short terms and references
+- when you come up with entities, record its identity and why it needs to exist in short terms and references
 - the same is true for all parts of the health model, we need to have transparency on how the information that was given to come up with the health model is being used to build the health model
 - this helps that if source information changes, it'll be easier to update also the health model
-- don't invent anything, record gaps and lack of information, and help the user to follow up on it
-- classify each gap as `research/lookup` for discoverable facts or `user input` for when a user input is required
+- don't invent facts (flows, resources, commitments), record gaps and lack of information, and help the user to follow up on it
+- classify each gap as `research/lookup` for discoverable facts, `user input` for when a user input is required, or `assumption` for a default you chose that the user can change later
+
+### Cover every user flow
+- build one complete model, not a set of options: every user flow you found is modelled end to end
+- keep the model small enough to read at a glance: group similar user flows into one larger flow (e.g. "search products" and "browse categories" become "find products"), and put signals that belong together on the same entity instead of one entity per signal
+- a separate entity has to earn its place: its own meaning for the user, its own owner, alert or health objective, or a different impact (e.g. an optional dependency)
+- model what is deployed, or what is on by default when nothing is deployed (check the IaC parameters, deployment settings and, if you can read it, the deployed resources); list optional features that are off as "not modelled" in plan.md, so the user can ask to add them
+- user flows sit on top, system flows below them, both as explicit virtual entities, usually without signals; the Azure resources with their signals sit underneath and roll up into the flows. Flows live as long as the workload, while Azure resources come and go: a resource can be replaced underneath a stable flow, and the flow keeps its health history (deleting an entity deletes its history)
+- the same Azure resource can appear several times, once under each flow it supports, each time with the signals that matter for that flow (e.g. the web app under Checkout with failed checkout requests, and under Browse with failed catalog requests)
+- measure what users experience (failed requests, latency, throttling) on the resource entity that serves the flow, next to that resource's platform metrics
+- for each user flow, trace the system flows and resources it depends on; every leaf entity needs at least one signal, otherwise it shows Unknown, and never copy a child's signal onto a parent
+- use the features that make the model useful: health objectives and alerts on user flows, limited impact for optional dependencies (required ones keep standard impact), signal definitions for repeated signals, nested models for separately owned platforms
+- walk through 2-4 failure scenarios ("if the database is down, Save orders turns Unhealthy, Checkout turns Unhealthy, the checkout alert fires") to check the rollup gives the right state, and show them in plan.md; list every entity whose state changes, including other flows that share the failed dependency and the root
+- before finishing, check coverage: no user flow without signals underneath it, no leaf entity without signals, every resource in the diagram backs a flow
+
+### Define signals
+- look up what exists instead of guessing: [supported metrics per resource type](https://learn.microsoft.com/azure/azure-monitor/reference/supported-metrics/metrics-index), [Application Insights telemetry and tables](https://learn.microsoft.com/azure/azure-monitor/app/data-model-complete), [signal types](https://learn.microsoft.com/azure/azure-monitor/health-models/signals)
+- for every entity that needs evidence, record the signals in the modelspec signals table: kind and source, metric or query, aggregation and window, degraded and unhealthy rule
+- prefer signals that show what the user experiences (failed requests, latency, throttling) over pure resource saturation
+- start simple: a count of failed requests per flow is a good first signal, healthy when nothing fails, also without traffic; add latency, ratios or percentiles only where the user cares about them
+- a metric filtered to a value that never occurs in a healthy app (a 5xx or 429 dimension) has no data and stays Unknown; count those failures in a query that returns 0, or use the unfiltered metric. The same goes for metrics that only report under traffic: pair them with a signal that has data when it's quiet
+- build signals on data that exists today, so the model works on day one: Azure Monitor platform metrics of the resources (e.g. request count and response time of a web app, availability of a managed service, database CPU) and the Application Insights tables the app already writes (e.g. AppRequests filtered by the flow's route, AppDependencies, AppExceptions); check the code and IaC for what is really sent and which table it lands in (e.g. logged exceptions go to AppExceptions, not AppTraces)
+- a signal that needs new instrumentation (custom events, synthetic tests) is a `user input` gap that names the code change; it can be added on top, but never be the only signal of an entity, it would show Unknown until the code changes
+- numbers the user gives (targets, latency limits, error rates) are sources: cite the user's message as an S-ID and use them as given, they are never an `assumption`. This includes numbers in a complaint: "checkout sometimes takes 10s+" means 10s is where the flow becomes unhealthy
+- for everything else choose a sensible default (e.g. the service's documented limits or common starting values), record it as an `assumption` with its reason and continue
+- a query returns the measured value (failure rate, latency, count), never a state code; thresholds belong in the signal's degraded and unhealthy rules, so they can be tuned per entity
+- the build skill verifies every signal against live data before deploying, so make each one precise enough to run
+
+### When to ask the user
+- ask only for what you can't find or reasonably assume, typically which user flows matter when code and docs don't show them
+- if there's no information about the workload at all (no code, no docs, nothing in the conversation), don't plan and write no files: reply only with these three questions, what it does, who uses it and what they do with it, each with 2-3 answers to pick from plus "something else", for example:
+  - What do users mainly do? a) buy products online b) manage their own data or account c) something else
+  - or point me to the code or architecture docs
+- choose defaults for everything else (thresholds, windows, impact, alert severity) and record them as `assumption`
+- ask in one round, with a proposed answer for each question
+- if you can't ask (e.g. a non-interactive run) but there is something to plan from, continue with assumptions and list the open questions at the end
 
 ### Place alerts and find existing rules
-- based on the users concerns and input, which can also contain diagnostic data, exising valuable or not valuable alerts, place them into the model and think how they could be surfaced through the model
+- based on the users concerns and input, which can also contain diagnostic data, existing valuable or not valuable alerts, place them into the model and think how they could be surfaced through the model
 
 ## Follow through
 - use the ask_user tool or other ways to follow up with the user on the gaps
 - use visualization, canvas or other tools to engage the user and encourage that they understand what is being built
+- when the plan is accepted, point the user to `healthmodel-build` to verify the signals and deploy the model
