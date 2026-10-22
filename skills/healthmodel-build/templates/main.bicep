@@ -87,15 +87,16 @@ resource http5xx 'Microsoft.CloudHealth/healthmodels/signaldefinitions@2026-11-0
   }
 }
 
-// User flow: a virtual entity without signals. Flows outlive the resources underneath them,
-// so resources can be replaced without losing the flow's health history.
+// Example tree from a plan: user flow -> system components -> Azure resources.
+
+// User flow: a virtual entity without signals.
 resource checkout 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
   parent: healthModel
   name: 'checkout'
   properties: {
     displayName: 'Complete a purchase'
     icon: {
-      iconName: 'UserFlow' // system flows use 'SystemComponent'
+      iconName: 'UserFlow'
     }
     healthObjective: json('99.9')
     alerts: {
@@ -114,13 +115,70 @@ resource checkout 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
   }
 }
 
-// Azure resource entity under the checkout flow: the shared platform metric plus what checkout users experience.
-// The same App Service can appear again under another flow, as its own entity with that flow's signals.
-resource api 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
+// System component: a virtual entity with a query on the Log Analytics workspace.
+resource storefrontApi 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
   parent: healthModel
-  name: 'api-checkout'
+  name: 'storefront-api'
   properties: {
-    displayName: 'Storefront API (checkout)'
+    displayName: 'Storefront API'
+    icon: {
+      iconName: 'SystemComponent'
+    }
+    signalGroups: {
+      azureLogAnalytics: {
+        authenticationSetting: auth.name
+        logAnalyticsWorkspaceResourceId: logAnalyticsWorkspaceId
+        signals: [
+          {
+            name: 'failed-api-requests'
+            signalKind: 'LogAnalyticsQuery'
+            displayName: 'Failed API requests'
+            // One row with a number: 0 when nothing failed, also without traffic.
+            queryText: '''
+              AppRequests
+              | where Success == false
+              | summarize failedRequests = count()
+              '''
+            valueColumnName: 'failedRequests'
+            timeGrain: 'PT5M'
+            refreshInterval: 'PT1M'
+            dataUnit: 'Count'
+            evaluationRules: {
+              degradedRule: {
+                operator: 'GreaterThan'
+                threshold: 5
+              }
+              unhealthyRule: {
+                operator: 'GreaterThan'
+                threshold: 20
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+
+// System component with limited impact: an optional cache passes Unhealthy up as Degraded and Degraded as Healthy.
+resource productCache 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
+  parent: healthModel
+  name: 'product-cache'
+  properties: {
+    displayName: 'Product cache (optional)'
+    icon: {
+      iconName: 'SystemComponent'
+    }
+    impact: 'Limited'
+  }
+}
+
+// Azure resource entity, using the shared signal definition.
+resource appService 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
+  parent: healthModel
+  name: 'app-service'
+  properties: {
+    displayName: 'App Service: ${last(split(apiAppServiceId, '/'))}'
     signalGroups: {
       azureResource: {
         authenticationSetting: auth.name
@@ -133,48 +191,16 @@ resource api 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
           }
         ]
       }
-      azureLogAnalytics: {
-        authenticationSetting: auth.name
-        logAnalyticsWorkspaceResourceId: logAnalyticsWorkspaceId
-        signals: [
-          {
-            name: 'failed-checkout-requests'
-            signalKind: 'LogAnalyticsQuery'
-            displayName: 'Failed checkout requests'
-            // One row with a number: 0 when nothing failed, also without traffic.
-            queryText: '''
-              AppRequests
-              | where Name has "checkout" and Success == false
-              | summarize failedRequests = count()
-              '''
-            valueColumnName: 'failedRequests'
-            timeGrain: 'PT5M'
-            refreshInterval: 'PT1M'
-            dataUnit: 'Count'
-            evaluationRules: {
-              degradedRule: {
-                operator: 'GreaterThan'
-                threshold: 2
-              }
-              unhealthyRule: {
-                operator: 'GreaterThan'
-                threshold: 10
-              }
-            }
-          }
-        ]
-      }
     }
   }
 }
 
-// Optional dependency: Limited impact passes Unhealthy up as Degraded and Degraded as Healthy.
-resource cache 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
+// Azure resource entity with an inline platform metric.
+resource redis 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
   parent: healthModel
-  name: 'cache'
+  name: 'redis'
   properties: {
-    displayName: 'Product cache (optional)'
-    impact: 'Limited'
+    displayName: 'Azure Cache for Redis: ${last(split(cacheId, '/'))}'
     signalGroups: {
       azureResource: {
         authenticationSetting: auth.name
@@ -210,8 +236,10 @@ resource cache 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
 // Health flows from child to parent. The root entity exists already and is named like the model.
 var edges = [
   { parent: healthModelName, child: 'checkout' }
-  { parent: 'checkout', child: 'api-checkout' }
-  { parent: 'checkout', child: 'cache' }
+  { parent: 'checkout', child: 'storefront-api' }
+  { parent: 'checkout', child: 'product-cache' }
+  { parent: 'storefront-api', child: 'app-service' }
+  { parent: 'product-cache', child: 'redis' }
 ]
 
 resource relationships 'Microsoft.CloudHealth/healthmodels/relationships@2026-11-01' = [
@@ -224,8 +252,10 @@ resource relationships 'Microsoft.CloudHealth/healthmodels/relationships@2026-11
     }
     dependsOn: [
       checkout
-      api
-      cache
+      storefrontApi
+      productCache
+      appService
+      redis
     ]
   }
 ]

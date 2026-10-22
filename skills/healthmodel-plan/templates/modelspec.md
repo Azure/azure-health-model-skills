@@ -42,7 +42,7 @@ Due to separated teams or ownership, we might start with modelling a subset of t
 - it can summarize or abstract the actual resource topology, except if a custom rollup or limited impact is involved
 - ONLY draw graph nodes for user flows, or system flows or resources that are referenced in this modelspec AND use their stable identities (replace the XX_)
 - essentially it should show what they user cares about the most and which details will matter to provide the health expectations.
-- user and system flows are long-lived virtual entities, usually without signals; Azure resource entities with the signals sit underneath, so resources can be replaced without losing the flows' health history. The same resource can appear under several flows, with the signals that matter for each
+- three layers: user flows on top, the system components (system flows) they need below them, Azure resource entities with platform signals at the bottom. Flows and components are long-lived virtual entities, so resources can be replaced without losing their health history. Keep it a tree: every entity has one parent, so a component or resource used by two flows appears under each, with the signals that matter there. Components are functional abstractions, never one renamed copy per flow, may carry query signals on a Log Analytics or Azure Monitor workspace, and have the concrete Azure resource directly underneath; no virtual entity has a single virtual child
 - it's fine to use other visualization tools if there's an establish preference
 - add only the most important signals to the diagram, if the signal will be a crucial data point
 
@@ -54,28 +54,40 @@ flowchart TB
         direction TB
         XX_ROOT["XX_ROOT: storefront root<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
 
-        XX_BROWSE["XX_BROWSE: browse products<br/>User flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
-        XX_CHECKOUT["XX_CHECKOUT: complete checkout<br/>User flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.95%<br/>Alert: Degraded or Unhealthy"]
+        XX_BROWSE["XX_BROWSE: browse products<br/>User flow (virtual entity)<br/>Health objective: 99.9%"]
+        XX_CHECKOUT["XX_CHECKOUT: complete a purchase<br/>User flow (virtual entity)<br/>Health objective: 99.95%<br/>Alert: Degraded or Unhealthy"]
 
-        XX_CATALOG["XX_CATALOG: serve product catalog<br/>System flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.9%"]
-        XX_ORDER["XX_ORDER: persist order<br/>System flow (generic entity)<br/>Dependencies: WorstOf<br/>Health objective: 99.95%<br/>Alert: Unhealthy"]
+        XX_API_B["XX_API_B: storefront API for browsing<br/>System component (virtual entity)"]
+        XX_CATALOG["XX_CATALOG: product catalog<br/>System component (virtual entity)"]
+        XX_CACHE["XX_CACHE: product cache<br/>System component (virtual entity)<br/>Impact: Limited<br/>Catalog falls back to database"]
+        XX_API_C["XX_API_C: storefront API for checkout<br/>System component (virtual entity)"]
+        XX_ORDERS["XX_ORDERS: order processing<br/>System component (virtual entity)"]
 
-        XX_API["XX_API: App Service API<br/>Azure resource entity<br/>Impact: Standard"]
-        XX_SQL["XX_SQL: Azure SQL database<br/>Azure resource entity<br/>Impact: Standard"]
-        XX_CACHE["XX_CACHE: optional product cache<br/>Azure resource entity<br/>Impact: Limited<br/>Catalog falls back to database"]
+        XX_APP_B["XX_APP_B: App Service: app-storefront<br/>Azure resource entity"]
+        XX_SQL_B["XX_SQL_B: Azure SQL: products<br/>Azure resource entity, products database"]
+        XX_REDIS["XX_REDIS: Azure Cache for Redis: redis-storefront<br/>Azure resource entity"]
+        XX_APP_C["XX_APP_C: App Service: app-storefront<br/>Azure resource entity, same resource"]
+        XX_SQL_C["XX_SQL_C: Azure SQL: orders<br/>Azure resource entity, orders database"]
 
         XX_ROOT --> XX_BROWSE & XX_CHECKOUT
-        XX_BROWSE --> XX_CATALOG
-        XX_CHECKOUT --> XX_ORDER
-        XX_CATALOG --> XX_API & XX_SQL & XX_CACHE
-        XX_ORDER --> XX_API & XX_SQL
+        XX_BROWSE --> XX_API_B & XX_CATALOG & XX_CACHE
+        XX_CHECKOUT --> XX_API_C & XX_ORDERS
+        XX_API_B --> XX_APP_B
+        XX_CATALOG --> XX_SQL_B
+        XX_CACHE --> XX_REDIS
+        XX_API_C --> XX_APP_C
+        XX_ORDERS --> XX_SQL_C
 
-        SIG_HTTP["SIG_HTTP: HTTP 5xx count<br/>Metric: total over 5 minutes<br/>Degraded > 5; Unhealthy > 20"]
-        SIG_CPU["SIG_CPU: SQL CPU percent<br/>Metric: average over 5 minutes<br/>Degraded > 80; Unhealthy > 95"]
-        SIG_CACHE["SIG_CACHE: cache probe<br/>External health report<br/>Healthy / Degraded / Unhealthy"]
-        XX_API -.->|"signal"| SIG_HTTP
-        XX_SQL -.->|"signal"| SIG_CPU
-        XX_CACHE -.->|"signal"| SIG_CACHE
+        SIG_BROWSE["SIG_BROWSE: failed catalog requests<br/>Log Analytics query: count over 5 minutes<br/>Degraded > 5; Unhealthy > 20"]
+        SIG_CHECKOUT["SIG_CHECKOUT: failed checkout requests<br/>Log Analytics query: count over 5 minutes<br/>Degraded > 2; Unhealthy > 10"]
+        SIG_HTTP["SIG_HTTP: HTTP 5xx, shared definition<br/>Metric: total over 5 minutes<br/>Degraded > 5; Unhealthy > 20"]
+        SIG_CPU["SIG_CPU: SQL CPU percent, shared definition<br/>Metric: average over 5 minutes<br/>Degraded > 80; Unhealthy > 95"]
+        SIG_CACHE["SIG_CACHE: cache server load<br/>Metric: maximum over 5 minutes<br/>Degraded > 80; Unhealthy > 95"]
+        XX_API_B -.->|"signal"| SIG_BROWSE
+        XX_API_C -.->|"signal"| SIG_CHECKOUT
+        XX_APP_B & XX_APP_C -.->|"signal"| SIG_HTTP
+        XX_SQL_B & XX_SQL_C -.->|"signal"| SIG_CPU
+        XX_REDIS -.->|"signal"| SIG_CACHE
     end
 ```
 
@@ -92,6 +104,8 @@ flowchart TB
 | <flow ID> | <supplied outcome and steps, or gap> | <desired health meaning; supplied target/window if relevant, or user-input gap> | <known dependencies or full resource IDs, or gap> | <S-IDs or gap references> | new |
 
 ## System flows
+
+<!-- system flows are the system components: the functional parts of the system that make the user flows work, named by what they do (e.g. storefront API, product catalog, order processing). Each sits under the one user flow it serves (a part used by two flows appears under each), and is never a renamed copy of a user flow. -->
 
 | Flow | System interactions | Health objective | Dependencies and resources | Sources or gap | Status |
 |------|---------------------|------------------|----------------------------|----------------|--------|

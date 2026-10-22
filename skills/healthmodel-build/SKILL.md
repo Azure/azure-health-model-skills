@@ -43,6 +43,8 @@ A request can start in the middle (for example "test this KQL signal" or "deploy
 
 The plan is usually `modelspec.md` and `plan.md` from `healthmodel-plan`; it can also be what the user said in the conversation. Collect the target scope, entities, relationships, rollup, signals and alerts, and check whether a model already exists (then this is an update: read it first).
 
+Apply the plan's structure as it is: which flows, components and resources exist and how they connect is the plan's decision. If it looks wrong, say so and point to `healthmodel-plan` instead of redesigning it here.
+
 Aim for a fully working model with little user intervention. Use the plan's values, including its assumptions. If a value is missing (threshold, window, impact, severity), choose a sensible default, record it as an `assumption` and continue. Ask only when the plan doesn't say what the model should cover; if there's no plan at all and the request is more than a single signal, suggest `healthmodel-plan` first.
 
 Look up facts yourself: resource IDs, workspace IDs, metric names. Find the deployed workload from the project's deployment configuration and environment files, outputs of earlier deployments, then Azure itself (resource groups by name or tags, Resource Graph).
@@ -59,7 +61,7 @@ A signal that returns nothing leaves its entity Unknown forever, and a wrong uni
 
 Watch for:
 
-- **Start simple.** A count of failed requests is a good first signal: no failures is healthy, also when there was no traffic. Say whether there was traffic. A metric filtered to a value that never occurred (a 5xx or 429 dimension) has no data and stays Unknown; count those failures with a query that returns 0 instead.
+- **No traffic.** A count of 0 failures is healthy, also when there was no traffic; say whether there was traffic. A metric filtered to a value that never occurred (a 5xx or 429 dimension) has no data at all: swap it as described below.
 - **Units.** `dataUnit` is only a label. Compare values and thresholds in the same unit (percent 0-100 vs ratio 0-1, ms vs s).
 - **Would it fire today?** If an assumed threshold is already crossed by normal traffic, set it from the observed baseline and note the change. If it comes from a user commitment, keep it: crossing it is a real finding.
 - **Your access isn't the model's access.** The model reads with its managed identity, which needs its own roles.
@@ -96,8 +98,8 @@ If the plan names no target, use the workload's resource group and the nearest r
 Start from [templates/main.bicep](templates/main.bicep) and the plan's IDs, and check every property against the schema reference. The traps the reference doesn't make obvious:
 
 - **Root entity**: created with the model and named like it. Don't declare a second root; relationships point to it by name.
-- **Flows and resources**: user and system flows are virtual entities without an Azure resource binding and usually without signals; the resource entities underneath carry the signals. Flows outlive resources and keep their health history when a resource is replaced, so never delete and recreate a flow entity to change what's underneath. The same Azure resource can back several entities, one per flow, each with that flow's signals.
-- **Icons**: set `icon.iconName` to `UserFlow` for user flows and `SystemComponent` for system flows, the same choices the portal offers, so the model reads at a glance.
+- **Icons**: set `icon.iconName` to `UserFlow` for the plan's user flows and `SystemComponent` for its system components, the same choices the portal offers.
+- **Resource entities**: bind `azureResourceId` to the resource as it's listed in its resource group (an account, a database, a search service), not to a technical child path of it such as `.../default` that only groups metrics; use the metrics that resource offers, and name a sub-resource in the display name instead. Give it a technical display name that identifies the resource, and the sub-resource where it matters, and is unique in the model (e.g. `Azure SQL: orders`), with the actual names filled in.
 - **One data source per signal group type per entity**: for a second workspace, add a child entity.
 - **Signal definitions**: editing one changes every entity that uses it, and per-entity threshold overrides aren't documented, so use a separate definition for different thresholds.
 - **Permissions**: Azure grants the model identity nothing. Add its role assignments explicitly; they are a separate line in the approval.

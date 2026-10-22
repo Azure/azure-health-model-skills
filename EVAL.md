@@ -1,5 +1,7 @@
 # Evals
 
+> **Work in progress.** The evals, their checks and the scripts are still changing and only partly tested.
+
 Realistic prompts against a real project, graded with pass/fail checks. Prompts and checks are in [evals/evals.json](evals/evals.json); [evals/run.sh](evals/run.sh) runs them with GitHub Copilot CLI (default) or Claude Code.
 
 | # | Skill | Prompt in short | Project copy |
@@ -41,7 +43,7 @@ One command runs a full round with Copilot CLI: evals 1-3 in parallel, then eval
 HM_EVAL_PREVIOUS=iteration-4 evals/run.sh iteration-5
 ```
 
-Use a new iteration name each round; the skills are snapshotted once per iteration. Results go to `../healthmodel-skills-workspace/<iteration>/` (override with `HM_EVAL_WORKSPACE`), and the comparison page to `review.html` in it. The page needs the [skill-creator](https://github.com/anthropics/skills) skill in `~/.claude/skills/skill-creator` (override with `HM_SKILL_CREATOR`).
+Use a new iteration name each round; the skills are snapshotted once per iteration. Results go to `.eval/<iteration>/` in the repo, which git ignores (override with `HM_EVAL_WORKSPACE`), and the comparison page to `review.html` in it. The page needs the [skill-creator](https://github.com/anthropics/skills) skill in `~/.claude/skills/skill-creator` (override with `HM_SKILL_CREATOR`).
 
 Single evals, without grading:
 

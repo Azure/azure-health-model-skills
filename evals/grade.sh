@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Grade finished eval runs with Copilot CLI; writes grading.json next to each run.
 # usage: evals/grade.sh <iteration> [eval-id...]   (default: every finished run in the iteration, in parallel)
-#   HM_EVAL_WORKSPACE  results folder, default: healthmodel-skills-workspace next to the repo
+#   HM_EVAL_WORKSPACE  results folder, default: .eval in the repo (gitignored)
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
-ws=${HM_EVAL_WORKSPACE:-$(dirname "$repo")/healthmodel-skills-workspace}
+ws=${HM_EVAL_WORKSPACE:-$repo/.eval}
 iter=${1:?usage: evals/grade.sh <iteration> [eval-id...]}
 shift
 

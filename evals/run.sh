@@ -3,7 +3,7 @@
 # usage: evals/run.sh <iteration>               full round: all evals in order, then grading and the comparison page
 #        evals/run.sh <iteration> <eval-id>...  only these evals, in parallel
 #   HM_EVAL_PROJECT    test project path (not needed for "empty" evals)
-#   HM_EVAL_WORKSPACE  results folder, default: healthmodel-skills-workspace next to the repo
+#   HM_EVAL_WORKSPACE  results folder, default: .eval in the repo (gitignored)
 #   HM_EVAL_AGENT      copilot (default) or claude
 #   HM_EVAL_EXCLUDE    extra rsync excludes for "deployed" copies, space separated
 #   HM_EVAL_PREVIOUS   earlier iteration to compare with on the comparison page
@@ -11,7 +11,7 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
-ws=${HM_EVAL_WORKSPACE:-$(dirname "$repo")/healthmodel-skills-workspace}
+ws=${HM_EVAL_WORKSPACE:-$repo/.eval}
 agent=${HM_EVAL_AGENT:-copilot}
 iter=${1:?usage: evals/run.sh <iteration> [eval-id...]}
 shift

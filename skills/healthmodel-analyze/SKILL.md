@@ -46,7 +46,7 @@ These are the traps that most often lead to a wrong answer:
 - **Errors come first.** Every signal has `status: {healthState, value, reportedAt, error}`. If `error` is set, the state says nothing about the workload. The classic case is an authorization error: the model's managed identity lacks a role it needs (see [permissions](https://learn.microsoft.com/azure/azure-monitor/health-models/create#permissions-required)). Azure doesn't assign these automatically, and new assignments take a few minutes to apply. The user's own access proves nothing about the model's access.
 - **Unknown is missing evidence**, not healthy and not unhealthy: no signals, failed queries, no data, or stale reports. A leaf entity without signals is always Unknown.
 - **Freshness.** Age = now minus `reportedAt`. Compare it to the signal's `refreshInterval`. Several intervals old means the evaluation stopped.
-- **Three layers, three questions.** `provisioningState: Succeeded` says the configuration was saved. Signal bindings and authentication say what is monitored. `healthState` with fresh `reportedAt` and no `error` says how it is evaluated. Never use one layer to answer another.
+- **Saved, monitored, evaluated.** `provisioningState: Succeeded` says the configuration was saved. Signal bindings and authentication say what is monitored. `healthState` with fresh `reportedAt` and no `error` says how it is evaluated. Never use one layer to answer another.
 - **Thresholds.** Compare `value` with `evaluationRules`: the unhealthy rule is checked first, then the degraded rule, otherwise Healthy. Flag rules that can't express the intent, for example availability with `GreaterThan 0` turns 100% availability unhealthy. `dataUnit` is a label, it doesn't convert values.
 - **Zero vs no data.** A count of 0 failures is healthy, also without traffic, but say whether there was traffic. A null or missing value is no data, and the signal is Unknown.
 - **Rollup.** Health flows from child to parent along relationships. An entity takes the worst of its signals, signal groups and dependency rollup, shaped by the child's impact and the parent's rollup rule (see [rollup](https://learn.microsoft.com/azure/azure-monitor/health-models/rollup)). Two traps: the default worst-of rule doesn't count Unknown children, so a parent can be green while most children are Unknown; and `ignoreUnknown` can hide unresolved members of signal groups. Where the concepts page and the [API reference](https://learn.microsoft.com/rest/api/health-models/entities/get) describe a threshold boundary differently, trust the API and say so when it decides the answer.
@@ -83,10 +83,6 @@ flowchart TB
 ```
 
 Always give full resource IDs, the time window and when you read the data.
-
-## Find existing alert rules
-
-When a plan needs to know whether a suitable alert rule already exists: agree the scope and rule kinds first, read only there (alert rule list/get or Azure Resource Graph), and return full rule IDs with target, condition and enabled state. Several matches: list them and let the user pick. No match in a complete read: say a rule needs to be created. Incomplete read: it's a lookup gap, not proof that no rule exists. Don't change rules or action groups.
 
 ## Modelspec
 

@@ -10,14 +10,14 @@ E.g. for a global AI chat application it could be
 
 ## User flows
 <!-- - every user flow the model covers, so the user can check nothing is missing
-- each flow lists what it depends on and the signals that cover it; a flow without signals would show Unknown
+- each flow lists the system components it depends on and the signals that cover them; a flow without signals underneath would show Unknown
 - mark values that are assumptions (defaults you chose) with "(assumed)"; numbers the user gave are not assumptions
 - list optional features that are off in this deployment under "Not modelled", so the user can ask to add them -->
 
 | User flow | What users do | Depends on | Signals | Health target | Alert |
 |-----------|---------------|------------|---------|---------------|-------|
-| Browse products | Find and view products | Product catalog: API, database, optional cache | Failed web requests, database CPU, cache server load | 99.9% (assumed) | None |
-| Complete a purchase | Pay and get an order confirmation | Save orders: API, database | Failed web requests, database CPU | 99.95% | When degraded or unhealthy |
+| Browse products | Find and view products | Storefront API, Product catalog, optional Product cache | Failed catalog requests, web errors, database CPU, cache server load | 99.9% (assumed) | None |
+| Complete a purchase | Pay and get an order confirmation | Storefront API, Order processing | Failed checkout requests, web errors, database CPU | 99.95% | When degraded or unhealthy |
 
 **Not modelled:** product reviews (turned off in this deployment).
 
@@ -25,7 +25,7 @@ E.g. for a global AI chat application it could be
 
 <!-- Show a conceptionally complete diagram with easy to read and understand entities
 - write for someone who doesn't know health models: plain names in the labels, no IDs (they stay in the modelspec), no jargon
-- user and system flows are virtual entities on top, Azure resources with their signals underneath; the same resource can appear under several flows with the signals that matter for that flow
+- a tree in three layers: user flows on top, the system components each flow needs below it, Azure resources with their platform signals at the bottom; every entity has one parent, so a component used by two flows appears under each; component names describe function, the concrete Azure resource sits directly under its component, and no virtual entity has a single virtual child
 - use colors if possible
 - use swimlanes if available
 - add important concepts like limited impact or custom rollup types
@@ -42,25 +42,37 @@ flowchart TB
         XX_BROWSE["Browse products<br/>Health target: 99.9%"]:::journey
         XX_CHECKOUT["Complete a purchase<br/>Health target: 99.95%<br/>Alert when degraded or unhealthy"]:::journey
 
-        XX_CATALOG["Show the product catalog<br/>Health target: 99.9%"]:::system
-        XX_ORDER["Save customer orders<br/>Health target: 99.95%<br/>Alert when unhealthy"]:::system
+        XX_API_B["Storefront API"]:::system
+        XX_CATALOG["Product catalog"]:::system
+        XX_CACHE["Product cache (optional)<br/>Limited impact<br/>Falls back to the database"]:::optional
+        XX_API_C["Storefront API"]:::system
+        XX_ORDERS["Order processing"]:::system
 
-        XX_API["Storefront API<br/>Azure App Service<br/>Standard impact"]:::resource
-        XX_SQL["Product and order database<br/>Azure SQL<br/>Standard impact"]:::resource
-        XX_CACHE["Optional product cache<br/>Limited impact<br/>Falls back to the database"]:::optional
+        XX_APP_B["App Service: app-storefront"]:::resource
+        XX_SQL_B["Azure SQL: products"]:::resource
+        XX_REDIS["Azure Cache for Redis: redis-storefront"]:::resource
+        XX_APP_C["App Service: app-storefront"]:::resource
+        XX_SQL_C["Azure SQL: orders"]:::resource
 
-        SIG_HTTP["Failed web requests (HTTP 5xx)<br/>Total over 5 minutes<br/>Degraded above 5<br/>Unhealthy above 20"]:::signal
+        SIG_BROWSE["Failed catalog requests<br/>Log query, count over 5 minutes<br/>Degraded above 5<br/>Unhealthy above 20"]:::signal
+        SIG_CHECKOUT["Failed checkout requests<br/>Log query, count over 5 minutes<br/>Degraded above 2<br/>Unhealthy above 10"]:::signal
+        SIG_HTTP["Web errors (HTTP 5xx)<br/>Total over 5 minutes<br/>Degraded above 5<br/>Unhealthy above 20"]:::signal
         SIG_CPU["Database CPU usage<br/>Average over 5 minutes<br/>Degraded above 80%<br/>Unhealthy above 95%"]:::signal
         SIG_CACHE["Cache server load<br/>Maximum over 5 minutes<br/>Degraded above 80%<br/>Unhealthy above 95%"]:::signal
 
         XX_ROOT --> XX_BROWSE & XX_CHECKOUT
-        XX_BROWSE --> XX_CATALOG
-        XX_CHECKOUT --> XX_ORDER
-        XX_CATALOG --> XX_API & XX_SQL & XX_CACHE
-        XX_ORDER --> XX_API & XX_SQL
-        XX_API -.-> SIG_HTTP
-        XX_SQL -.-> SIG_CPU
-        XX_CACHE -.-> SIG_CACHE
+        XX_BROWSE --> XX_API_B & XX_CATALOG & XX_CACHE
+        XX_CHECKOUT --> XX_API_C & XX_ORDERS
+        XX_API_B --> XX_APP_B
+        XX_CATALOG --> XX_SQL_B
+        XX_CACHE --> XX_REDIS
+        XX_API_C --> XX_APP_C
+        XX_ORDERS --> XX_SQL_C
+        XX_API_B -.-> SIG_BROWSE
+        XX_API_C -.-> SIG_CHECKOUT
+        XX_APP_B & XX_APP_C -.-> SIG_HTTP
+        XX_SQL_B & XX_SQL_C -.-> SIG_CPU
+        XX_REDIS -.-> SIG_CACHE
     end
 
     classDef model fill:#164e63,stroke:#0891b2,color:#ffffff,stroke-width:2px
@@ -73,24 +85,24 @@ flowchart TB
     style M_STORE fill:transparent,stroke:#94a3b8
 ```
 
-**Colors:** green = customer journeys; blue = application flows; gray = required resources; orange with a dashed border = optional cache; amber = health signals.
+**Colors:** green = user flows; blue = system components; orange with a dashed border = optional component; gray = Azure resources; amber = health signals.
 
-Read top to bottom: solid arrows mean **depends on**; dotted arrows connect resources to their **health signals**. Each part takes the worst health of what it depends on. The optional cache has **limited impact**: when it fails, the catalog is at most degraded, never unhealthy. Targets and thresholds are illustrative.
+Read top to bottom: what users do, the parts of the system that make it work, then the Azure resources behind them. Each flow has its own copy of the parts it uses, so a problem only checkout sees doesn't turn browsing red. Solid arrows mean **depends on**; dotted arrows connect to **health signals**, and one signal can be reused by several entities. Each part takes the worst health of what it depends on. The optional product cache has **limited impact**: when it fails, browsing is at most degraded, never unhealthy. Targets and thresholds are illustrative.
 
 ## What happens when something breaks
 <!-- 2-4 realistic failure scenarios for this workload, so the user sees what the model will show and who gets alerted. Use only names shown in the diagram above, and list every entity whose state changes, including other flows sharing the failed dependency and the root. -->
 
 | If this happens | The model shows | Alert |
 |-----------------|-----------------|-------|
-| The database is overloaded (CPU above 95%) | Product and order database, Show the product catalog, Save customer orders, Browse products, Complete a purchase and Storefront turn **Unhealthy** | Purchase alert fires |
-| The product cache is overloaded (server load above 95%) | Optional product cache turns **Unhealthy**; Show the product catalog, Browse products and Storefront only **Degraded** (limited impact) | None |
-| The API returns more than 5 errors in 5 minutes | Storefront API, Show the product catalog, Save customer orders, both journeys and Storefront turn **Degraded** | Purchase alert fires |
+| The database is overloaded (CPU above 95%) | Azure SQL: products, Azure SQL: orders, Product catalog, Order processing, Browse products, Complete a purchase and Storefront turn **Unhealthy** | Purchase alert fires |
+| The cache is overloaded (server load above 95%) | Azure Cache for Redis: redis-storefront and Product cache turn **Unhealthy**; Browse products and Storefront only **Degraded** (limited impact) | None |
+| More than 2 checkout requests fail in 5 minutes | Storefront API under checkout, Complete a purchase and Storefront turn **Degraded**; Browse products stays **Healthy** | Purchase alert fires |
 
 ## Assumptions
 <!-- defaults you chose where no source said anything, one short line each, so the user can correct them quickly -->
 
 - Browsing has the same 99.9% health target as the whole storefront.
-- Thresholds for failed requests and database CPU are common starting values, to tune after a week of real data.
+- Thresholds for failed requests, web errors and database CPU are common starting values, to tune after a week of real data.
 
 ## What to do next?
 <!-- - this is content for the user
