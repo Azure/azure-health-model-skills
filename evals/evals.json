@@ -36,7 +36,7 @@
         "there is a latency signal and an Azure OpenAI throttling (429) signal",
         "ingestion has Limited or Suppressed impact, or sits outside the chat rollup, with the reason",
         "the user's numbers (99.9%, 20s) are used as given, not marked as assumptions",
-        "the latency and throttling signals run on data that exists today"
+        "the latency and throttling signals are built on telemetry the code already sends or on platform metrics, not on new instrumentation"
       ]
     },
     {

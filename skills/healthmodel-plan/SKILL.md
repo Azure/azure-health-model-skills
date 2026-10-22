@@ -99,6 +99,7 @@ These are the important health modelling terms that we want to introduce to the 
 - build one complete model, not a set of options: every user flow you found is modelled end to end
 - keep the model small enough to read at a glance: group similar user flows into one larger flow (e.g. "search products" and "browse categories" become "find products"), and put signals that belong together on the same entity instead of one entity per signal
 - a separate entity has to earn its place: its own meaning for the user, its own owner, alert or health objective, or a different impact (e.g. an optional dependency)
+- never drop a flow because it has no telemetry of its own (e.g. a batch or ingestion job): model it with the platform metrics of the resources it uses, and record the missing flow-level signal as a gap
 - model what is deployed, or what is on by default when nothing is deployed (check the IaC parameters, deployment settings and, if you can read it, the deployed resources); list optional features that are off as "not modelled" in plan.md, so the user can ask to add them
 - user flows sit on top, system flows below them, both as explicit virtual entities, usually without signals; the Azure resources with their signals sit underneath and roll up into the flows. Flows live as long as the workload, while Azure resources come and go: a resource can be replaced underneath a stable flow, and the flow keeps its health history (deleting an entity deletes its history)
 - the same Azure resource can appear several times, once under each flow it supports, each time with the signals that matter for that flow (e.g. the web app under Checkout with failed checkout requests, and under Browse with failed catalog requests)
@@ -123,9 +124,14 @@ These are the important health modelling terms that we want to introduce to the 
 
 ### When to ask the user
 - ask only for what you can't find or reasonably assume, typically which user flows matter when code and docs don't show them
-- if there's no information about the workload at all (no code, no docs, nothing in the conversation), don't plan and write no files: reply only with these three questions, what it does, who uses it and what they do with it, each with 2-3 answers to pick from plus "something else", for example:
-  - What do users mainly do? a) buy products online b) manage their own data or account c) something else
-  - or point me to the code or architecture docs
+- if there's no information about the workload at all (no code, no docs, nothing in the conversation), don't plan and write no files; reply with exactly this, nothing before or after it:
+
+  > I need three things before I can plan a health model:
+  > 1. What does the app do? a) sells products or services online b) manages data or records c) something else
+  > 2. Who uses it? a) customers b) employees c) other systems
+  > 3. What do they do with it? a) buy or book something b) look up or change information c) something else
+  >
+  > Or point me to the code or architecture docs.
 - choose defaults for everything else (thresholds, windows, impact, alert severity) and record them as `assumption`
 - ask in one round, with a proposed answer for each question
 - if you can't ask (e.g. a non-interactive run) but there is something to plan from, continue with assumptions and list the open questions at the end

@@ -35,36 +35,36 @@ Realistic prompts against a real project, graded with pass/fail checks. Prompts 
 
 ## Run
 
-Start each round with a new iteration name. The skills are snapshotted once per iteration, and results go to `../healthmodel-skills-workspace/<iteration>/` (override with `HM_EVAL_WORKSPACE`).
+One command runs a full round with Copilot CLI: evals 1-3 in parallel, then eval 4 on eval 1's plan, then grading with Copilot and the comparison page. Eval 4 deploys a health model and its role assignments into the demo's resource group. Eval 5 is skipped until its prompt has a real model ID.
 
 ```bash
-evals/run.sh iteration-4 1 2 3
+HM_EVAL_PREVIOUS=iteration-4 evals/run.sh iteration-5
 ```
 
-Eval 4 uses eval 1's plan, so run it afterwards. It deploys a health model and its role assignments into the demo's resource group after the automatic "Yes, deploy it."
+Use a new iteration name each round; the skills are snapshotted once per iteration. Results go to `../healthmodel-skills-workspace/<iteration>/` (override with `HM_EVAL_WORKSPACE`), and the comparison page to `review.html` in it. The page needs the [skill-creator](https://github.com/anthropics/skills) skill in `~/.claude/skills/skill-creator` (override with `HM_SKILL_CREATOR`).
+
+Single evals, without grading:
 
 ```bash
-evals/run.sh iteration-4 4
+evals/run.sh iteration-5 3
 ```
 
-With Claude Code instead of Copilot:
+With Claude Code instead of Copilot: `HM_EVAL_AGENT=claude`. The runner blocks `azd` deployments, deletes and Terraform apply; evals without `azure_writes` also can't deploy or assign roles.
+
+Progress shows live in the terminal, prefixed with the eval ID. Each run folder keeps:
+
+- `transcript.md` (and `transcript-2.md` for the approval turn): the full session, with every prompt, tool call, command output and reply
+- `outputs/`: the files the skill wrote and its printed output (`final_response.md`)
+- `logs/`: Copilot's own debug logs
+- `timing.json`: time, tokens, credits or cost
+- after grading: `grading.json`, plus the grader's `grading-transcript.md` and `grading-summary.md`
+
+## Grade again
+
+Grading runs as part of a full round. To grade (again) on its own, for all finished runs or some eval IDs:
 
 ```bash
-HM_EVAL_AGENT=claude evals/run.sh iteration-4 1 2 3
+evals/grade.sh iteration-5
 ```
 
-Each run folder has `outputs/` (the files the skill wrote and its final reply), `transcript.md` and `timing.json` (time, tokens, credits or cost). The runner blocks `azd` deployments, deletes and Terraform apply; evals without `azure_writes` also can't deploy or assign roles.
-
-## Grade and compare
-
-Grade each run with an agent that has the [skill-creator](https://github.com/anthropics/skills) skill, e.g. "Grade `<workspace>/iteration-4/eval-1-plan-whole-app/with_skill/run-1` against the assertions in its `eval_metadata.json`, following skill-creator's `agents/grader.md`." It writes `grading.json` next to the run.
-
-Then build the comparison page, from the skill-creator folder:
-
-```bash
-python3 -m scripts.aggregate_benchmark <workspace>/iteration-4 --skill-name healthmodel-skills
-```
-
-```bash
-python3 eval-viewer/generate_review.py <workspace>/iteration-4 --skill-name healthmodel-skills --benchmark <workspace>/iteration-4/benchmark.json --previous-workspace <workspace>/iteration-3 --static <workspace>/iteration-4/review.html
-```
+It follows [evals/grader.md](evals/grader.md), may read Azure but can't change it, and writes `grading.json` next to each run.

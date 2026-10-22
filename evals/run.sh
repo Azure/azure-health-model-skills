@@ -1,18 +1,24 @@
 #!/usr/bin/env bash
 # Run evals from evals.json against a fresh copy of the test project.
-# usage: evals/run.sh <iteration> <eval-id>...   (several ids run in parallel)
+# usage: evals/run.sh <iteration>               full round: all evals in order, then grading and the comparison page
+#        evals/run.sh <iteration> <eval-id>...  only these evals, in parallel
 #   HM_EVAL_PROJECT    test project path (not needed for "empty" evals)
 #   HM_EVAL_WORKSPACE  results folder, default: healthmodel-skills-workspace next to the repo
 #   HM_EVAL_AGENT      copilot (default) or claude
 #   HM_EVAL_EXCLUDE    extra rsync excludes for "deployed" copies, space separated
+#   HM_EVAL_PREVIOUS   earlier iteration to compare with on the comparison page
+#   HM_SKILL_CREATOR   skill-creator folder for the comparison page, default: ~/.claude/skills/skill-creator
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
 ws=${HM_EVAL_WORKSPACE:-$(dirname "$repo")/healthmodel-skills-workspace}
 agent=${HM_EVAL_AGENT:-copilot}
-iter=${1:?usage: evals/run.sh <iteration> <eval-id>...}
+iter=${1:?usage: evals/run.sh <iteration> [eval-id...]}
 shift
-[ $# -gt 0 ] || { echo "usage: evals/run.sh <iteration> <eval-id>..." >&2; exit 2; }
+
+for tool in "$agent" jq rsync git python3; do
+  command -v "$tool" > /dev/null || { echo "missing $tool, see EVAL.md" >&2; exit 1; }
+done
 
 # One skills snapshot per iteration, so every eval in it sees the same version.
 skills=$ws/$iter/skills
@@ -58,7 +64,7 @@ turn() {
   local blocks=()
   while IFS= read -r b; do blocks+=("$b"); done < <(blocked "$id")
   if [ "$agent" = copilot ]; then
-    local args=(-p "$prompt" -C "$run/project" --allow-all-tools --no-auto-update --share "$run/transcript$sfx.md")
+    local args=(-p "$prompt" -C "$run/project" --allow-all-tools --no-auto-update --share "$run/transcript$sfx.md" --log-dir "$run/logs")
     for b in "${blocks[@]}"; do args+=(--deny-tool "shell($b)"); done
     if [ "$n" = 1 ]; then
       args+=(--trust-folder)
@@ -66,7 +72,8 @@ turn() {
       # Copilot doesn't allow --trust-folder together with --resume.
       args+=(--resume="$(grep -oE 'copilot --resume=[0-9a-f-]+' "$run/stderr.txt" | tail -1 | cut -d= -f2)")
     fi
-    copilot "${args[@]}" > "$run/outputs/final_response$sfx.md" 2> "$run/stderr$sfx.txt"
+    # Show progress live, prefixed with the eval id, and keep it as the final response.
+    copilot "${args[@]}" 2> "$run/stderr$sfx.txt" | tee "$run/outputs/final_response$sfx.md" | awk -v p="[eval $id] " '{ print p $0; fflush() }'
   else
     local args=(-p "$prompt" --output-format json --permission-mode bypassPermissions --disallowedTools)
     for b in "${blocks[@]}"; do args+=("Bash($b:*)"); done
@@ -99,5 +106,34 @@ run_one() {
   echo "eval $id done, exit $code: $run"
 }
 
-for id in "$@"; do run_one "$id" & done
-wait
+if [ $# -gt 0 ]; then
+  for id in "$@"; do run_one "$id" & done
+  wait
+  exit
+fi
+
+# Full round. Evals that build on another eval's output run after it; evals whose prompt
+# still has a <placeholder> are skipped until it's filled in.
+[ -n "${HM_EVAL_PROJECT:-}" ] || { echo "set HM_EVAL_PROJECT, see EVAL.md" >&2; exit 1; }
+for id in $(jq -r '.evals[] | select(.prompt | test("<[^>]+>")) | .id' "$here/evals.json"); do
+  echo "skip eval $id: fill in the placeholders in its prompt in evals.json"
+done
+for phase in 'select(.input == null)' 'select(.input != null)'; do
+  for id in $(jq -r ".evals[] | select(.prompt | test(\"<[^>]+>\") | not) | $phase | .id" "$here/evals.json"); do
+    run_one "$id" &
+  done
+  wait
+done
+
+"$here/grade.sh" "$iter"
+
+sc=${HM_SKILL_CREATOR:-$HOME/.claude/skills/skill-creator}
+if [ -d "$sc/eval-viewer" ]; then
+  prev=()
+  [ -n "${HM_EVAL_PREVIOUS:-}" ] && prev=(--previous-workspace "$ws/$HM_EVAL_PREVIOUS")
+  (cd "$sc" && python3 -m scripts.aggregate_benchmark "$ws/$iter" --skill-name healthmodel-skills > /dev/null &&
+    python3 eval-viewer/generate_review.py "$ws/$iter" --skill-name healthmodel-skills --benchmark "$ws/$iter/benchmark.json" \
+      ${prev[@]+"${prev[@]}"} --static "$ws/$iter/review.html" > /dev/null) && echo "comparison page: $ws/$iter/review.html"
+else
+  echo "no skill-creator at $sc, skipped the comparison page"
+fi
