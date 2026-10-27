@@ -1,6 +1,6 @@
 {
   "name": "healthmodel-skills",
-  "description": "Three independent Azure Monitor health-model skills: plan source-backed intent; build measurements, proposals and separately approved operations; analyze observations and diagnosis. Plain guidance and a native Bicep starter.",
+  "description": "Three independent Azure Monitor health-model skills: plan, build and analyze.",
   "version": "0.2.0",
   "author": {
     "name": "ahm"
