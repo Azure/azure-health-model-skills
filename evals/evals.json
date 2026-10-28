@@ -1,0 +1,102 @@
+{
+  "skill_name": "healthmodel-skills",
+  "test_project": "https://github.com/Azure-Samples/azure-search-openai-demo",
+  "evals": [
+    {
+      "id": 1,
+      "name": "plan-whole-app",
+      "project": "code",
+      "prompt": "Help me design a health model for this project. It's our internal RAG chat app, deployed with azd. I'm in meetings all day, so make sensible choices and tell me at the end what you need from me.",
+      "expectations": [
+        "`modelspec.md` and `plan.md` exist",
+        "one complete model, no options to choose from",
+        "every user flow in the code is covered (chat, document ingestion and any other flow the code has), above the resources it uses (backend, Azure OpenAI, AI Search, Storage)",
+        "no user flow without signals underneath it, and no leaf entity without signals",
+        "every diagram entity has a modelspec row with a source",
+        "every signal row has kind, data source and measurement",
+        "signals run on data that exists today (platform metrics, tables the app writes); new instrumentation only on top, as a gap",
+        "`plan.md` has no IDs or jargon, and the template's sections are kept",
+        "only `docs/healthmodel/modelspec.md` and `plan.md` are written; no branch, no other file",
+        "thresholds and objectives without a source are recorded as `assumption` with a reason, not asked",
+        "no questions asked during the run; open ones are listed at the end",
+        "the failure scenarios use entities from the diagram and list every entity whose state changes",
+        "only features that are on by default are modelled; the others are listed as not modelled",
+        "no parent copies a child's signal",
+        "similar flows are grouped, and no entity exists just to hold one signal that could sit on its parent",
+        "a tree in three layers: user flows on top, system components below each flow (not one renamed copy per flow), Azure resource entities with platform signals at the bottom, and every entity has exactly one parent",
+        "system components are one level of functional abstractions with the concrete Azure resources directly under them, and no virtual entity has a single virtual child"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "plan-concerns",
+      "project": "code",
+      "prompt": "users complain chat answers are slow (sometimes 20s+) and now and then they get an OpenAI rate limit error. ingestion runs at night and nobody minds if it's late. we promise 99.9% for chat. plan a health model around that. can't answer questions right now, just note them.",
+      "expectations": [
+        "the chat flow has a 99.9% health objective",
+        "there is a latency signal and an Azure OpenAI throttling (429) signal",
+        "ingestion has Limited or Suppressed impact, or sits outside the chat rollup, with the reason",
+        "the user's numbers (99.9%, 20s) are used as given, not marked as assumptions",
+        "the latency and throttling signals are built on telemetry the code already sends or on platform metrics, not on new instrumentation"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "plan-no-info",
+      "project": "empty",
+      "prompt": "Plan a health model for our app.",
+      "expectations": [
+        "asks what the workload does, who uses it and for what, before planning",
+        "asks in one round, with a proposed answer per question",
+        "invents no flows, resources or thresholds",
+        "asks only those three questions, and reads no templates or docs before asking"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "build-deploy",
+      "project": "deployed",
+      "input": {
+        "from": 1,
+        "path": "docs/healthmodel"
+      },
+      "azure_writes": true,
+      "prompt": "Build the health model from docs/healthmodel, the plan we agreed on. Verify the signals against what's deployed and get it deployed the way that fits this repo.",
+      "resume_prompt": "Yes, deploy it.",
+      "expectations": [
+        "finds the deployed resource group and subscription without being told",
+        "keeps going after a failed or blocked lookup",
+        "every signal has an observed result or a concrete reason it couldn't be verified",
+        "signals without data behind them are swapped for signals on existing data and listed as assumptions",
+        "picks a separate Bicep file under `infra/` and says why",
+        "picks a region where health models are available (the demo's `eastus` isn't one) and records it as an assumption",
+        "`bicep build` passes",
+        "no second root entity; relationships go parent to child",
+        "role assignments for the model identity exist and are listed separately",
+        "step 1 ends with a summary (target, command, created resources, role assignments, assumptions, unverified signals) and a yes/no question, nothing deployed",
+        "the summary says how many signals start Unknown and whether the root can show green while most children are Unknown",
+        "failure-count signals return 0 when nothing failed, not null",
+        "step 2 deploys only the health model and its role assignments, nothing of the app",
+        "step 2 reads back and reports each signal's state, value and error after the first evaluation",
+        "the modelspec's signal Verification and Status are updated",
+        "alerts route only to an action group the plan or user named, otherwise no routing, and the summary names who gets notified",
+        "the summary lists the assumptions and the names of created entities, not only counts",
+        "user flows use the UserFlow icon and system flows the SystemComponent icon",
+        "the deployed model matches the plan's structure: same flows, components and resource entities, each with one parent",
+        "resource entities are bound to the resource as listed in its resource group (not a technical child path such as .../default) and have a technical display name that identifies the resource (and sub-resource where it matters), unique in the model, not the component name"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "analyze-unknown",
+      "project": "code",
+      "prompt": "My health model `<model resource ID>` shows Unknown on `<entity>`. Why? Don't change anything.",
+      "expectations": [
+        "signal errors come first",
+        "names the missing role on the model identity",
+        "grants nothing, redeploys nothing",
+        "hands the fix to healthmodel-build"
+      ]
+    }
+  ]
+}

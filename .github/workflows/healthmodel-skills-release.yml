@@ -1,0 +1,72 @@
+name: Health Model Skills Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/healthmodel-*/**'
+      - '.claude-plugin/**'
+      - 'README.md'
+      - '.github/workflows/healthmodel-skills-release.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: healthmodel-skills-release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Package & Release Skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        run: |
+          DATE=$(date -u +%Y%m%d)
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          VERSION="skills-v${DATE}-${SHORT_SHA}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${VERSION}"
+
+      - name: Create VERSION file
+        run: echo "${{ steps.version.outputs.version }}" > skills/VERSION
+
+      - name: Package skills archive
+        run: |
+          mkdir -p package
+          cp -R skills/healthmodel-* package/
+          cp LICENSE skills/VERSION package/
+          tar -czf "healthmodel-skills-${{ steps.version.outputs.version }}.tar.gz" \
+            -C package \
+            VERSION LICENSE \
+            healthmodel-plan healthmodel-build healthmodel-analyze
+          ls -lh "healthmodel-skills-${{ steps.version.outputs.version }}.tar.gz"
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          name: "Health Model Skills ${{ steps.version.outputs.version }}"
+          make_latest: true
+          body: |
+            ## Health Model Agent Skills ${{ steps.version.outputs.version }}
+
+            Auto-published from `${{ github.repository }}` at `${{ github.sha }}`.
+
+            ### Install
+
+            ```bash
+            npx skills add ${{ github.repository }}
+            ```
+
+            README: https://github.com/${{ github.repository }}/blob/main/README.md
+            Archive: https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/healthmodel-skills-${{ steps.version.outputs.version }}.tar.gz
+          files: healthmodel-skills-${{ steps.version.outputs.version }}.tar.gz
+          fail_on_unmatched_files: true

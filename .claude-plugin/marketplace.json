@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "healthmodel-skills",
+  "description": "Three independent Azure Monitor health-model skills: plan, build (measurements, proposals and approved application), and analyze (observation and diagnosis).",
+  "owner": {
+    "name": "Azure"
+  },
+  "plugins": [
+    {
+      "name": "healthmodel-skills",
+      "source": "./",
+      "description": "Three independent health-model skills: plan source-backed intent, build signals/configuration with separately approved application, and analyze read-only evidence. Private conditional guidance and a native Bicep starter."
+    }
+  ]
+}
