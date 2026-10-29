@@ -25,6 +25,15 @@ E.g. for a global AI chat application it could be
 - System dependencies, such as databases and APIs, are functioning as expected.
 -->
 
+## Glossary
+
+<!-- - terms from the user's documentation, project and context that the model uses (feature, component and team names, scripts, environments)
+- the user knows them: no explanation, just where they're found, so names in the model stay recognizable and traceable -->
+
+| Term | Where it's found |
+|------|------------------|
+| <term from the user's docs, project or context> | <S-ID with locator> |
+
 ## Health modelling strategy
 <!-- From an organization perspective, each team delivering a platform or system that other teams rely on, should manage their own health models. 
 
@@ -93,11 +102,15 @@ flowchart TB
 
 ## User concerns and priorities
 
+<!-- what the workload's users and owners expect from it or complain about (slow pages, failed purchases, a promised availability). The requester's instructions for this planning work (number of models, comparing them, deploying, load tests, reminders) are not concerns; they go to the next steps in plan.md -->
+
 | Concern or priority | User impact and service expectations | Sources or gap | Status |
 |---------------------|--------------------------------------|----------------|--------|
 | <concern> | <impact and supplied commitment, or unknown> | <S-IDs or missing evidence> | new |
 
 ## User flows
+
+<!-- named by what users get done, in their words, never by a framework, language, protocol or Azure service; alternative implementations of a flow (backends, orchestrators) are system flows under it -->
 
 | Flow | User outcome and steps | Health objective | Dependencies and resources | Sources or gap | Status |
 |------|------------------------|------------------|----------------------------|----------------|--------|

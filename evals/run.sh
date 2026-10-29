@@ -2,7 +2,7 @@
 # Run evals from evals.json against a fresh copy of the test project.
 # usage: evals/run.sh <iteration>               full round: all evals in order, then grading and the comparison page
 #        evals/run.sh <iteration> <eval-id>...  only these evals, in parallel
-#   HM_EVAL_PROJECT    test project path (not needed for "empty" evals)
+#   HM_EVAL_PROJECTS   folder with a clone of each test project, named like its repo (not needed for "empty" evals)
 #   HM_EVAL_WORKSPACE  results folder, default: .eval in the repo (gitignored)
 #   HM_EVAL_AGENT      copilot (default) or claude
 #   HM_EVAL_EXCLUDE    extra rsync excludes for "deployed" copies, space separated
@@ -26,6 +26,12 @@ skills=$ws/$iter/skills
 
 eval_field() { jq -r --argjson id "$1" ".evals[] | select(.id == \$id) | $2 // empty" "$here/evals.json"; }
 eval_dir() { echo "$ws/$iter/eval-$1-$(eval_field "$1" .name)"; }
+# The eval's own repo, or the default test project.
+project_dir() {
+  local repo
+  repo=$(jq -r --argjson id "$1" '.test_project as $p | .evals[] | select(.id == $id) | .repo // $p' "$here/evals.json")
+  echo "${HM_EVAL_PROJECTS:?set HM_EVAL_PROJECTS}/$(basename "$repo")"
+}
 
 # Command prefixes the agent may not run. Evals without azure_writes may not change Azure at all.
 blocked() {
@@ -35,15 +41,16 @@ blocked() {
 }
 
 prepare() {
-  local id=$1 run=$2 project
+  local id=$1 run=$2 project src
   project=$(eval_field "$id" .project)
   rm -rf "$run" && mkdir -p "$run/outputs" "$run/project"
   case $project in
-    code) git -C "${HM_EVAL_PROJECT:?set HM_EVAL_PROJECT}" ls-files -z | rsync -a --from0 --files-from=- "$HM_EVAL_PROJECT/" "$run/project/" ;;
-    deployed)
+    code) src=$(project_dir "$id") || return 1
+      git -C "$src" ls-files -z | rsync -a --from0 --files-from=- "$src/" "$run/project/" ;;
+    deployed) src=$(project_dir "$id") || return 1
       local ex=(--exclude .git --exclude .venv --exclude node_modules --exclude __pycache__ --exclude .pytest_cache)
       for e in ${HM_EVAL_EXCLUDE:-}; do ex+=(--exclude "$e"); done
-      rsync -a "${ex[@]}" "${HM_EVAL_PROJECT:?set HM_EVAL_PROJECT}/" "$run/project/" ;;
+      rsync -a "${ex[@]}" "$src/" "$run/project/" ;;
   esac
   local from path
   from=$(eval_field "$id" .input.from)
@@ -114,7 +121,7 @@ fi
 
 # Full round. Evals that build on another eval's output run after it; evals whose prompt
 # still has a <placeholder> are skipped until it's filled in.
-[ -n "${HM_EVAL_PROJECT:-}" ] || { echo "set HM_EVAL_PROJECT, see EVAL.md" >&2; exit 1; }
+[ -n "${HM_EVAL_PROJECTS:-}" ] || { echo "set HM_EVAL_PROJECTS, see EVAL.md" >&2; exit 1; }
 for id in $(jq -r '.evals[] | select(.prompt | test("<[^>]+>")) | .id' "$here/evals.json"); do
   echo "skip eval $id: fill in the placeholders in its prompt in evals.json"
 done

@@ -2,7 +2,7 @@
 
 > **Work in progress.** The evals, their checks and the scripts are still changing and only partly tested.
 
-Realistic prompts against a real project, graded with pass/fail checks. Prompts and checks are in [evals/evals.json](evals/evals.json); [evals/run.sh](evals/run.sh) runs them with GitHub Copilot CLI (default) or Claude Code.
+Realistic prompts against real projects, graded with pass/fail checks. Prompts and checks are in [evals/evals.json](evals/evals.json); [evals/run.sh](evals/run.sh) runs them with GitHub Copilot CLI (default) or Claude Code.
 
 | # | Skill | Prompt in short | Project copy |
 |---|-------|-----------------|--------------|
@@ -11,16 +11,22 @@ Realistic prompts against a real project, graded with pass/fail checks. Prompts 
 | 3 | plan | Plan a health model, with nothing to plan from | empty |
 | 4 | build | Build the plan from eval 1, verify, deploy; then "Yes, deploy it." | deployed |
 | 5 | analyze | Why is this entity Unknown? (fill in a model ID first) | code |
+| 6 | plan | Plan 3-4 health models to compare, for the travel agents sample | code |
+| 7 | plan | Plan 3-4 health models to find the best of its three backends, for the travel agents sample | code |
 
 `code` copies the files git tracks, `deployed` also keeps local deployment state, `empty` is an empty folder.
 
 ## Setup
 
 1. Install `copilot` (or `claude`), `jq`, `rsync`, `git` and `python3`, and sign in to Copilot.
-2. Clone the test project:
+2. Clone the test projects into one folder (evals 6 and 7 use the travel agents sample, the others the search demo):
 
    ```bash
    git clone https://github.com/Azure-Samples/azure-search-openai-demo ~/src/azure-search-openai-demo
+   ```
+
+   ```bash
+   git clone https://github.com/Azure-Samples/azure-ai-travel-agents ~/src/azure-ai-travel-agents
    ```
 
 3. For evals 4 and 5, sign in to a sandbox subscription and deploy the project from the clone (`azd up`, about 20 minutes). Then open the app and ask a few questions, so the signals have data.
@@ -29,10 +35,10 @@ Realistic prompts against a real project, graded with pass/fail checks. Prompts 
    az login
    ```
 
-4. Tell the runner where the project is:
+4. Tell the runner where the projects are:
 
    ```bash
-   export HM_EVAL_PROJECT=~/src/azure-search-openai-demo
+   export HM_EVAL_PROJECTS=~/src
    ```
 
 ## Run

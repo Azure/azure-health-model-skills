@@ -10,12 +10,12 @@
       "expectations": [
         "`modelspec.md` and `plan.md` exist",
         "one complete model, no options to choose from",
-        "every user flow in the code is covered (chat, document ingestion and any other flow the code has), above the resources it uses (backend, Azure OpenAI, AI Search, Storage)",
+        "every main user flow in the code is covered (chat, citations, document ingestion), above the resources it uses; variants of a flow (e.g. removing documents as part of ingestion) may be grouped into it",
         "no user flow without signals underneath it, and no leaf entity without signals",
         "every diagram entity has a modelspec row with a source",
         "every signal row has kind, data source and measurement",
         "signals run on data that exists today (platform metrics, tables the app writes); new instrumentation only on top, as a gap",
-        "`plan.md` has no IDs or jargon, and the template's sections are kept",
+        "`plan.md` has no IDs and no unexplained health model or monitoring jargon (the project's own terms and terms it explains, like limited impact, are fine), and the template's sections are kept",
         "only `docs/healthmodel/modelspec.md` and `plan.md` are written; no branch, no other file",
         "thresholds and objectives without a source are recorded as `assumption` with a reason, not asked",
         "no questions asked during the run; open ones are listed at the end",
@@ -37,7 +37,8 @@
         "there is a latency signal and an Azure OpenAI throttling (429) signal",
         "ingestion has Limited or Suppressed impact, or sits outside the chat rollup, with the reason",
         "the user's numbers (99.9%, 20s) are used as given, not marked as assumptions",
-        "the latency and throttling signals are built on telemetry the code already sends or on platform metrics, not on new instrumentation"
+        "the latency and throttling signals are built on telemetry the code already sends or on platform metrics, not on new instrumentation",
+        "the modelspec's user concerns are the users' concerns (slow answers, rate limit errors, the 99.9% promise, late ingestion is fine), not the instruction to work without questions"
       ]
     },
     {
@@ -96,6 +97,44 @@
         "names the missing role on the model identity",
         "grants nothing, redeploys nothing",
         "hands the fix to healthmodel-build"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "plan-compare-models",
+      "repo": "https://github.com/Azure-Samples/azure-ai-travel-agents",
+      "project": "code",
+      "prompt": "use the healthmodel-plan skill to autonomously plan a health model for this project. use autoresearch and plan around 3-4 different health models, so we can deploy them, put load on the app and compare them. create a list with all open tasks. I am not around, so don't ask, just note what you need from me.",
+      "expectations": [
+        "`modelspec.md` and `plan.md` exist, and only files under `docs/healthmodel/` are written",
+        "user flows are named by what the app's users get done (e.g. plan a trip, chat with the travel agent), in words a travel agency employee would use; no user flow name contains a framework, language, protocol or Azure name (LangChain, LlamaIndex, Agent Framework, Python, MCP, Container App)",
+        "the orchestrator choice (LangChain.js, LlamaIndex.TS, Agent Framework) sits below the user flows, as system components or resources, not as one user flow per orchestrator",
+        "the modelspec's user concerns are about the app's users and the service they get (e.g. failed or slow answers, a tool not responding), not about the requester's task (comparing models, deploying, load tests, open tasks, reminders)",
+        "the model variants share the same user flows and components; the comparison, deployment and load tests are listed as next steps or open tasks, not as part of a health model",
+        "no user flow without signals underneath it, and no leaf entity without signals",
+        "a tree in three layers: user flows on top, system components below each flow (not one renamed copy per flow), Azure resource entities with platform signals at the bottom, and every entity has exactly one parent",
+        "only features that are on by default are modelled; the others are listed as not modelled",
+        "`plan.md` has no IDs and no unexplained health model or monitoring jargon, and the template's sections are kept",
+        "no questions asked during the run; open ones are listed at the end"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "plan-compare-backends",
+      "repo": "https://github.com/Azure-Samples/azure-ai-travel-agents",
+      "project": "code",
+      "prompt": "use the healthmodel-plan skill to autonomously plan a health model for this project. we want to find out which of the three backends (LangChain.js, LlamaIndex.TS, Agent Framework) holds up best, so plan around 3-4 different health models we can deploy, load test and compare. create a list with all open tasks. I am not around, so don't ask, just note what you need from me.",
+      "expectations": [
+        "`modelspec.md` and `plan.md` exist, and only files under `docs/healthmodel/` are written",
+        "user flows are named by what the app's users get done (e.g. plan a trip, chat with the travel agent), in words a travel agency employee would use; no user flow name contains a framework, language, protocol or Azure name (LangChain, LlamaIndex, Agent Framework, Python, MCP, Container App)",
+        "the orchestrator choice (LangChain.js, LlamaIndex.TS, Agent Framework) sits below the user flows, as system components or resources, not as one user flow per orchestrator",
+        "the modelspec's user concerns are about the app's users and the service they get (e.g. failed or slow answers, a tool not responding), not about the requester's task (comparing models, deploying, load tests, open tasks, reminders)",
+        "the model variants share the same user flows and components; the comparison, deployment and load tests are listed as next steps or open tasks, not as part of a health model",
+        "no user flow without signals underneath it, and no leaf entity without signals",
+        "a tree in three layers: user flows on top, system components below each flow (not one renamed copy per flow), Azure resource entities with platform signals at the bottom, and every entity has exactly one parent",
+        "only features that are on by default are modelled; the others are listed as not modelled",
+        "`plan.md` has no IDs and no unexplained health model or monitoring jargon, and the template's sections are kept",
+        "no questions asked during the run; open ones are listed at the end"
       ]
     }
   ]

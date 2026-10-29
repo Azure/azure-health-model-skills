@@ -67,8 +67,9 @@ These are the important health modelling terms that we want to introduce to the 
 - create a copy of the modelspec template and this will be the working document for the remainder of the planning
 - in the end create a plan.md that summarizes the health model and the decisions made and is easy to understand
 - write only these two files, to `docs/healthmodel/` unless the user or the project already has another place; don't edit other files, create branches or commit, the user reviews the plan first
-- plan.md is for people who don't know health models well yet: plain names instead of IDs, short sentences, failure scenarios only with names from its own diagram, and the assumptions as a short list; keep the template's sections, table columns, signal nodes and color legend. Only the Azure resource boxes keep their technical names
-- before finishing, reread plan.md as that reader: replace every term they wouldn't know with what it means (the plan template has examples), and move caveats, disclaimers and evidence limits to the modelspec; plan.md says what the model will show, in about two screens
+- plan.md is for people who don't know health models well yet: terms from their code, docs, environment or the conversation are fine, health model and monitoring terms get plain words; plain names instead of IDs, short sentences, failure scenarios only with names from its own diagram, and the assumptions as a short list; keep the template's sections, table columns, signal nodes and color legend. Only the Azure resource boxes keep their technical names
+- use the terms from the user's documentation, project and context where they fit, and list them in the modelspec glossary with where they're found; they need no explanation. User flows take only the terms the app's users know (feature and product names); technical terms (frameworks, services, packages) belong to components and resources
+- before finishing, reread plan.md as that reader: replace every health model or monitoring term they wouldn't know with what it means (the plan template has examples), and move caveats, disclaimers and evidence limits to the modelspec; plan.md says what the model will show, in about two screens
 - if you talk to the user, keep your answers short, concise and informative
 - don't repeat details that are in the modelspec as well
 - if the modelspec becomes too large, it's fine to split it into multiple files
@@ -80,6 +81,8 @@ These are the important health modelling terms that we want to introduce to the 
 
 ### Capture context and sources
 - at the top most of the modelspec are the user flows, which is what other people, stakeholders, see and expect from the health model subject
+- user concerns are what the workload's users and owners expect from it (e.g. slow pages, failed purchases, a promised 99.9%), never the requester's instructions for this work (how many models to plan, comparing them, deploying, load tests, reminders); those go to the next steps in plan.md
+- a request for several models to compare means variants of one model: the same user flows, components and resources, differing only in signals, thresholds or rollup; name the model after the workload, not the comparison, and list the variants in the modelling strategy
 - give stable identities to the collected data and sources and reference them in decisions. It should be transparent where information comes from and on what decisions are based on
 
 ### Draw the high-level model
@@ -98,7 +101,7 @@ These are the important health modelling terms that we want to introduce to the 
 - never drop a flow because it has no telemetry of its own (e.g. a batch or ingestion job): model it with the platform metrics of the resources it uses, and record the missing flow-level signal as a gap
 - model what is deployed, or what is on by default when nothing is deployed (check the IaC parameters, deployment settings and, if you can read it, the deployed resources); list optional features that are off as "not modelled" in plan.md, so the user can ask to add them
 - build three layers, each rolling up into the one above:
-  1. **user flows**: what users do (e.g. "Browse products", "Complete a purchase"); virtual entities, usually without signals
+  1. **user flows**: what users get done, named in their words (e.g. "Browse products", "Complete a purchase"); virtual entities, usually without signals. A user flow name never contains a framework, language, protocol or Azure service, even when the project's docs lead with them. Alternative implementations of the same flow (e.g. backends or orchestrators the user or the configuration picks) are system components under the one flow, not flows of their own
   2. **system components** (also called system flows): one level of functional parts that make the user flows work, named by what they do, not by the Azure service (e.g. "Storefront API", "Product catalog", "Search service", "Payment gateway"); virtual entities under the user flow they serve
   3. **Azure resources**: directly under each component, entities bound to the concrete resource (e.g. "Search service" over the Azure AI Search instance), with its platform metrics. Give them a technical name that identifies the resource, and the sub-resource where it matters, and is unique in the whole model (e.g. `AI Search: products-index`, `Azure SQL: orders`, or a resource name with its location when two look alike); never repeat the component's name. If a name is only known after deployment, the build fills it in
 - build a tree, not a network: every entity has a single parent. When two flows use the same component or resource, give each flow its own entity for it, with the signals that matter for that flow (e.g. "Storefront API" under Browse with failed catalog requests, and under Checkout with failed checkout requests). Each flow's rollup stays readable, and each copy can have its own thresholds
@@ -110,7 +113,7 @@ These are the important health modelling terms that we want to introduce to the 
 - for each user flow, trace the system components and resources it depends on; every leaf entity needs at least one signal, otherwise it shows Unknown, and never copy a child's signal onto a parent
 - use the features that make the model useful: health objectives and alerts on user flows, limited impact for optional dependencies (required ones keep standard impact), signal definitions for repeated signals, nested models for separately owned platforms
 - walk through 2-4 failure scenarios ("if the database is down, Order processing turns Unhealthy, Complete a purchase turns Unhealthy, the purchase alert fires") to check the rollup gives the right state, and show them in plan.md; list every entity whose state changes, including other flows that use the same resource and the root
-- before finishing, check coverage: no user flow without signals underneath it, no leaf entity without signals, every resource in the diagram backs a component, components aren't one-to-one copies of the flows, no virtual entity has a single virtual child, and every entity has exactly one parent
+- before finishing, check coverage: every user flow name says what users get done, without technology names, no user flow without signals underneath it, no leaf entity without signals, every resource in the diagram backs a component, components aren't one-to-one copies of the flows, no virtual entity has a single virtual child, and every entity has exactly one parent
 
 ### Define signals
 - look up what exists instead of guessing: [supported metrics per resource type](https://learn.microsoft.com/azure/azure-monitor/reference/supported-metrics/metrics-index), [Application Insights telemetry and tables](https://learn.microsoft.com/azure/azure-monitor/app/data-model-complete), [signal types](https://learn.microsoft.com/azure/azure-monitor/health-models/signals)
@@ -133,7 +136,7 @@ These are the important health modelling terms that we want to introduce to the 
   > 3. What do they do with it? a) buy or book something b) look up or change information c) something else
   >
   > Or point me to the code or architecture docs.
-- choose sensible defaults for everything else (thresholds, windows, impact, alert severity; e.g. the service's documented limits or common starting values) and record them as `assumption` with their reason
+- choose sensible defaults for everything else (thresholds, windows, impact, alert severity) and record them as `assumption`; the reason says where the number comes from (e.g. "the service's documented limit", "a common starting point for internal apps"). State defaults in plan.md; don't ask the user to approve them
 - ask in one round, with a proposed answer for each question
 - if you can't ask (e.g. a non-interactive run) but there is something to plan from, continue with assumptions and list the open questions at the end
 

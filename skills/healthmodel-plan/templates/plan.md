@@ -1,7 +1,7 @@
 # Health Model for <workload or project name>
 
-<!-- Write for someone who doesn't know health models or Azure, in about two screens; the tables and the diagram carry most of it.
-Say what things mean instead of naming them, for example:
+<!-- Write for someone who doesn't know health models well yet, in about two screens; the tables and the diagram carry most of it.
+Terms from the project's code, docs, environment or the conversation are fine. For health model and monitoring terms, say what they mean, for example:
 - telemetry → the data the app reports
 - exceptions → errors
 - throttling, HTTP 429 → the service turns requests away because it's overloaded
@@ -9,8 +9,8 @@ Say what things mean instead of naming them, for example:
 - synthetic check, fixture question → a test question the system asks itself every few minutes
 - action group → who gets notified
 - worst-of rollup → takes the worst health of what it depends on
-- subscription, resource group, environment name → which Azure environment
-Keep product feature names only if the app's users know them; otherwise describe the feature ("recommendations based on what others bought").
+- evidence gaps → what we couldn't check yet
+- implementation contract → the technical details
 Technical names belong only in the Azure resource boxes. Caveats, disclaimers, evidence limits and gap details belong in the modelspec. -->
 
 ## What does health mean for my workload?
@@ -23,6 +23,7 @@ E.g. for a global AI chat application it could be
 
 ## User flows
 <!-- - every user flow the model covers, so the user can check nothing is missing
+- name each flow by what users get done, in their words ("Complete a purchase", not "Node.js checkout service"); technology names appear only in "Depends on"
 - each flow lists the system components it depends on and the signals that cover them; a flow without signals underneath would show Unknown
 - describe signals in plain words, e.g. "failed checkout requests", "database too busy", "search turns requests away"
 - mark values that are assumptions (defaults you chose) with "(assumed)"; numbers the user gave are not assumptions
@@ -113,7 +114,7 @@ Read top to bottom: what users do, the parts of the system that make it work, th
 | More than 2 checkout requests fail in 5 minutes | Storefront API under checkout, Complete a purchase and Storefront turn **Degraded**; Browse products stays **Healthy** | Purchase alert fires |
 
 ## Assumptions
-<!-- defaults you chose where no source said anything, one short line each, so the user can correct them quickly -->
+<!-- defaults you chose where no source said anything, one short line each with where the number comes from, so the user can correct them quickly -->
 
 - Browsing has the same 99.9% health target as the whole storefront.
 - Thresholds for failed requests, web errors and database CPU are common starting values, to tune after a week of real data.
@@ -123,4 +124,5 @@ Read top to bottom: what users do, the parts of the system that make it work, th
 - you can tell him to call e.g. the build skill after reviewing the plan
 - if there's a lot of gaps in the modelspec, you can tell him what is missing 
 - use simple language and bullet points
-- at most three asks for the user, one sentence each, in their words (e.g. "Which Azure environment runs the app?", "Who should be notified?") -->
+- at most three asks for the user, one sentence each, in their words (e.g. "Which Azure environment runs the app?", "Who should be notified?"); defaults are stated in Assumptions, not asked for approval
+- end by pointing to the modelspec for the technical details, without naming its internals or other skills -->
