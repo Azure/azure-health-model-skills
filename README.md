@@ -16,7 +16,7 @@ Use your AI agent to build Azure Monitor health models, discuss, understand, and
 Install with the [Skills CLI](https://skills.sh/) and choose your skills and coding agents:
 
 ```bash
-npx skills add Azure/healthmodel-skills
+npx skills add Azure/azure-health-model-skills
 ```
 
 Installation is project-scoped by default. Add `--global` to make the skills available across projects.
