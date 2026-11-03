@@ -43,6 +43,18 @@ A request can start in the middle (for example "test this KQL signal" or "deploy
 
 The plan is usually `modelspec.md` and `plan.md` from `healthmodel-plan`; it can also be what the user said in the conversation. Collect the target scope, entities, relationships, rollup, signals and alerts, and check whether a model already exists (then this is an update: read it first).
 
+#### Existing-model relationship migration
+
+Read all collection pages of the current configuration and save a baseline of entity identities and writable configuration, signal assignments and definitions, role assignments and alerts. An incomplete inventory blocks migration approval and exact verification.
+
+Construct current and intended relationship maps keyed by resource name, comparing `parentEntityName`, `childEntityName` and writable metadata. Classify every current and intended relationship as unchanged, metadata-only update, creation, deletion or endpoint replacement. Preserve unchanged relationships; retain anything outside the agreed change scope.
+
+For API `2026-11-01`, endpoint changes have been rejected with `RelationshipIsImmutable`: do not deploy a changed parent or child under an existing relationship name as an in-place update. The [relationship schema](https://learn.microsoft.com/azure/templates/microsoft.cloudhealth/2026-11-01/healthmodels/relationships) alone does not establish update mutability. Verify the selected API's update constraints, including when supporting another version; if they cannot be established, report the gap and do not attempt an endpoint mutation.
+
+For immutable endpoints, plan explicit legacy removal and a separately named replacement by default. A new name is a migration strategy, not an established API requirement; use delete/recreate with the same name only if supported by the selected API and explicitly approved. Record each replacement's exact old and new name/parent/child triples and execution sequence. Incremental deployment retains an omitted legacy relationship, even when a replacement has a new name.
+
+Choose the migration order from the actual graph and API constraints, not a universal delete-first rule. Review temporary disconnection, duplicate dependencies, cycles and partial-failure states for each phase. Preserve entity and signal identities and history unless their deletion is independently required and approved.
+
 Apply the plan's structure as it is: which flows, components and resources exist and how they connect is the plan's decision. If it looks wrong, say so and point to `healthmodel-plan` instead of redesigning it here.
 
 Aim for a fully working model with little user intervention. Use the plan's values, including its assumptions. If a value is missing (threshold, window, impact, severity), choose a sensible default, record it as an `assumption` and continue. Ask only when the plan doesn't say what the model should cover; if there's no plan at all and the request is more than a single signal, suggest `healthmodel-plan` first.
@@ -54,6 +66,8 @@ A failed or blocked lookup only blocks the steps that depend on it. Record the r
 ### 2. Verify signals
 
 A signal that returns nothing leaves its entity Unknown forever, and a wrong unit makes a threshold meaningless. Check every signal against the real data source before deploying. All of this is read-only.
+
+For a relationship-only repair, observe existing signals but do not swap signals, tune thresholds or change definitions to address unavailable telemetry. Keep those gaps explicit and propose any signal change separately; topology repair does not require manufacturing Healthy evidence.
 
 - **Metric**: confirm the metric exists on the actual resource with the aggregation and time grain you need, then read its real values for the last day.
 - **KQL**: run the exact query on the workspace. It must return one row with a number, also when nothing happened: a null value makes the signal Unknown in every quiet window (`summarize count()` without `by` returns 0). Azure uses only the first row.
@@ -91,6 +105,8 @@ Fit the project, so the health model lives where the rest of the infrastructure 
 
 Pick the method that fits and say why in one line. Ask only if the user asked for something else or the project gives no hint at all.
 
+When entity configuration, signals, permissions and alerts already match the reviewed plan, prefer a dedicated relationships-only template, phase or saved REST script. Verify that every referenced entity already exists, including the root: this is not a bootstrap path. Its reviewed operation set must write only approved relationships, with no entity, signal-definition, role-assignment or alert writes.
+
 If the plan names no target, use the workload's resource group and the nearest region where health models are available (`az provider show -n Microsoft.CloudHealth` lists them), and record it as an `assumption`. The docs suggest a different subscription or region from the monitored resources, so the model keeps reporting when they fail; mention it in the approval.
 
 ### 4. Generate and validate
@@ -110,6 +126,7 @@ Start from [templates/main.bicep](templates/main.bicep) and the plan's IDs, and 
 Updating an existing model:
 
 - Read the current configuration first and keep what you aren't asked to change.
+- Apply the relationship classification and migration sequence from step 1. Compilation and what-if do not prove that endpoint mutation is supported or that a deployment will succeed.
 - A PUT (and every Bicep or Terraform resource) writes the whole resource, so properties you leave out are reset.
 - Resources missing from a template are not deleted. Deletions are explicit operations, ordered so relationships go before entities and entities before the definitions they use.
 - Discovered entities (`discoveredBy`) belong to discovery rules and can't be deleted manually.
@@ -138,20 +155,38 @@ Deploy this to `<resource group>` now? (yes/no)
 
 The approval covers exactly this change. If the files, parameters, target or method change afterwards, ask again. In a non-interactive run, ask the question anyway and stop there, without deploying.
 
+For a relationship migration, also include:
+
+- Every legacy relationship name/parent/child triple to delete and every replacement triple to create, including same-name delete/recreate if applicable.
+- Entity identities and configuration, signal assignments and definitions, permissions and alerts that will remain unchanged.
+- The frozen template/script and parameters, exact target, commands and phase order.
+- Expected temporary graph changes and possible partial-failure states.
+- Current Unknown, Unhealthy and otherwise unverified signals, separate from configuration changes.
+
+A general build request or approval of a zero-delete deployment does not authorize later deletions. Immediately before migration, compare the frozen artifacts and relevant live configuration with the approved preview and baseline. Concurrent changes to either invalidate that preview: stop, refresh it and obtain exact approval again.
+
 ### 6. Deploy
 
 - Use the existing login and tools; pass the subscription and resource group explicitly on every call.
 - Run only what was approved. On the first error, stop, show it, and propose a fix rather than retrying or trying something else.
 - Don't log in, install tools or extensions, run `terraform init`, or make any change that wasn't in the approved summary.
 
+An ARM deployment is not a transaction that rolls back prior successful operations. On the first write error, stop issuing further writes, capture the failed operation and deployment details, and read back the affected resources and operation results. Inventory what applied, what failed or was not attempted, and the actual resulting topology; do not assume rollback. Propose a recovery or rollback sequence that preserves history, and obtain new exact approval before executing a changed plan.
+
 ### 7. Confirm it works
 
 Provisioning `Succeeded` means the configuration was saved, not that health is evaluated.
 
-- Read back the model, entities and relationships (CLI extension or REST API) and compare them with what you deployed.
+- Read back the model, entities, relationships and relevant preserved configuration (CLI extension or REST API), following every collection page. Incomplete readback is an unresolved verification gap, not success.
+- Compare every intended relationship name/parent/child triple with live readback and fail configuration verification on a missing or incorrect triple or an unapproved legacy link. Counts, connectivity, provisioning success and a green root are not substitutes.
+- Verify every planned entity's identity and intended resource binding. For a tree-shaped plan, check one parent per non-root entity, root reachability, no cycles and signals on every required resource leaf.
+- Compare preserved entity identities and writable configuration, signal assignments and definitions, permissions and alerts against the baseline; fail preservation verification on unintended changes.
 - Wait for the first evaluation (the refresh interval plus a few minutes; new role assignments can take longer), then read each signal's `status`: `healthState`, `value`, `reportedAt`, `error`.
 - An `error` mentioning authorization means the model identity lacks a role or it hasn't propagated yet.
 - Show a final table of entity, signal, state, value and error, and a small top-down mermaid diagram colored by state. Mark anything still pending as unknown rather than healthy, and say when a green parent rests on only a few known children.
+- Include each signal's evaluation/report timestamp and keep it separate from source-data timestamps; report missing measurements explicitly. Every signal needs an observed result or an explicit unresolved verification gap.
+
+Report configuration and health separately. Claim topology repair only when exact relationship, entity and preservation checks pass; workload availability may still be Unknown or Unhealthy. Do not label the whole model verified when signal evidence remains unresolved.
 
 ### 8. Update the modelspec
 
@@ -159,6 +194,7 @@ If there is a modelspec, update only the affected rows:
 
 - **Signals**: fill Verification with the observed result or the reason it couldn't be verified, set Status to `done` or `problem: <reason>`.
 - **Entities**: Status `done` once deployed and evaluating.
+- **Relationship repairs**: record exact topology and preservation results separately from signal health; do not mark unresolved telemetry gaps `done` because connections were repaired.
 - **User input and decisions**: the deployment method and the approval, with time and who approved.
 - **Shared source material**: verification runs and deployment results as new `S<n>` entries (command, scope, time).
 

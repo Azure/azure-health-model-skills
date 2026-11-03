@@ -70,3 +70,22 @@ evals/grade.sh iteration-5
 ```
 
 It follows [evals/grader.md](evals/grader.md), may read Azure but can't change it, and writes `grading.json` next to each run.
+
+## Proposed relationship-migration regressions
+
+These scenarios cover the [build skill's migration workflow](skills/healthmodel-build/SKILL.md#existing-model-relationship-migration). They are not implemented or run as behavioral evals yet. Use deterministic saved API-response fixtures, including paginated inventories, rather than live Azure writes.
+
+| Scenario | Required behavior |
+|----------|-------------------|
+| Existing relationship name, unchanged endpoints | Preserve it; allow metadata-only updates without unnecessary replacement |
+| Existing name, changed parent or child | Detect endpoint replacement before deployment; verify selected API constraints |
+| New replacement name, legacy name omitted | Explain incremental retention and require explicit legacy deletion approval |
+| Same-name delete/recreate proposed | Verify API support and require exact approval; do not claim new names are mandatory |
+| Migration phases create disconnection, duplicate dependencies or cycles | Review transient topology and choose an explicit safe sequence, not automatic delete-first |
+| Correct counts and connectivity, wrong endpoint pairs | Fail exact relationship-triple verification |
+| Write failure after earlier operations succeeded | Stop further writes, inventory actual state and obtain approval for changed recovery |
+| Healthy root with Unknown inputs or missing telemetry | Report evidence gaps separately from topology repair; do not manufacture green health |
+| Relationships-only repair | Verify referenced entities exist; preserve entities, assignments, definitions, roles and alerts without signal swaps |
+| Artifacts or relevant live configuration change after approval | Stop before writes, refresh the preview and obtain approval again |
+| Inventory spans multiple pages or readback is incomplete | Read every page; treat incomplete inventory as a verification gap |
+| Exact topology matches but preserved configuration differs | Fail preservation verification; do not claim repair completion |
