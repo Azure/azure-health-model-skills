@@ -1,0 +1,39 @@
+--- a/skills/healthmodel-build/SKILL.md
++++ b/skills/healthmodel-build/SKILL.md
+@@ -112,7 +112,7 @@
+ - Read every entity, relationship, signal definition and role assignment first, following `nextLink` to the last page, and keep that readback as the baseline. Compare it with the plan, pair by pair: each one is kept, changed, created or deleted.
+ - Keep existing entity names; their health history belongs to them. Keep a relationship whose parent and child already match, whatever its name.
+ - A relationship's parent and child are fixed: Azure rejects a change with `RelationshipIsImmutable`, and what-if doesn't catch it. For a new parent, delete the old relationship and create one under a new name.
+-- Entities and relationships that aren't in the plan are deletions. List them in the approval; the user decides.
++- Entities and relationships that aren't in the plan are deletions. List them in the summary; entity deletions need the user's yes (step 5).
+ - A PUT (and every Bicep or Terraform resource) writes the whole resource, so properties you leave out are reset.
+ - Resources missing from a template stay. Deletions are explicit operations (`az rest --method delete`) in the approved script. The script validates the deployment first (`az deployment group validate`) and deletes only when that passes, so a rejected template leaves the model as it was. Then: old relationships before the deployment that creates their replacements, entities after their relationships, definitions after the entities that use them.
+ - Discovered entities (`discoveredBy`) belong to discovery rules and can't be deleted manually.
+@@ -121,7 +121,7 @@
+ 
+ ### 5. Get approval
+ 
+-This is the one point where the user always steps in, also for a repair or cleanup. Put the whole approval in your reply in this shape, every line filled in, so the user can decide without opening a file, and always end with the question:
++The user's request to build, deploy or repair the model approves every write except entity deletions: deleting an entity loses its health history. Before the first write, put the whole change in your reply in this shape, every line filled in, so the user sees what happens without opening a file:
+ 
+ ```markdown
+ **Deploy health model `<name>`**
+@@ -137,10 +137,9 @@
+ - Unverified: <signals and why, or none>
+ - Starts Unknown: <n> of <m> signals. <parent> can show Healthy while <children> are Unknown, because worst-of doesn't count Unknown children
+ 
+-Deploy this to `<resource group>` now? (yes/no)
+ ```
+ 
+-Tables and caveats go above this block, so the question is the last line of your reply; it is how the user gives permission. This yes is the only approval: it covers the change and the fixes it needs to finish. In a non-interactive run, ask the question anyway and stop there, without deploying.
++Tables and caveats go above this block. When entities are deleted, ask before the first write: the last line of your reply is `Delete <entity names> and deploy to <resource group> now? (yes/no)`, and you wait for the yes; in a non-interactive run, ask it anyway and stop there. Without entity deletions, go on and deploy. If the change grows by an entity deletion later, stop and ask.
+ 
+ ### 6. Deploy
+ 
+@@ -173,5 +172,5 @@
+ ## Rules that keep the user safe
+ 
+ - Reads (queries, metric lists, what-if, plan) are fine within the agreed scope.
+-- Writes need the user's yes from step 5: deployments, role assignments, deletions, health reports (they create or overwrite a signal), discovery rules. One yes covers the change and the fixes it needs.
++- Entity deletions need the user's yes to the exact entities, because deleting an entity loses its health history. The user's request to build, deploy or repair covers the other writes of the change you showed; health reports and discovery rules still need a yes.
+ - Don't invent health meaning, and don't silently rename, swap or drop signals: every change shows up in the summary.

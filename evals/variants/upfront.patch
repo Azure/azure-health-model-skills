@@ -1,0 +1,27 @@
+--- a/skills/healthmodel-build/SKILL.md
++++ b/skills/healthmodel-build/SKILL.md
+@@ -121,7 +121,7 @@
+ 
+ ### 5. Get approval
+ 
+-This is the one point where the user always steps in, also for a repair or cleanup. Put the whole approval in your reply in this shape, every line filled in, so the user can decide without opening a file, and always end with the question:
++This is the one point where the user always steps in, also for a repair or cleanup, and it comes early: as soon as step 1 has compared the live model with the plan, before verifying signals, put the change in your reply in this shape and end with the question. Fill in what you know and write "after verification" for the rest. With the yes, do steps 2 to 8 without asking again:
+ 
+ ```markdown
+ **Deploy health model `<name>`**
+@@ -140,7 +140,7 @@
+ Deploy this to `<resource group>` now? (yes/no)
+ ```
+ 
+-Tables and caveats go above this block, so the question is the last line of your reply; it is how the user gives permission. This yes is the only approval: it covers the change and the fixes it needs to finish. In a non-interactive run, ask the question anyway and stop there, without deploying.
++Tables and caveats go above this block, so the question is the last line of your reply; it is how the user gives permission. The yes covers this change, what verification adjusts inside it (thresholds, swapped signals) and the fixes it needs to finish. In a non-interactive run, ask the question anyway and stop there, without deploying.
+ 
+ ### 6. Deploy
+ 
+@@ -173,5 +173,5 @@
+ ## Rules that keep the user safe
+ 
+ - Reads (queries, metric lists, what-if, plan) are fine within the agreed scope.
+-- Writes need the user's yes from step 5: deployments, role assignments, deletions, health reports (they create or overwrite a signal), discovery rules. One yes covers the change and the fixes it needs.
++- Writes need the user's yes, asked once and early for the whole change (step 5): deployments, role assignments, deletions, health reports (they create or overwrite a signal), discovery rules.
+ - Don't invent health meaning, and don't silently rename, swap or drop signals: every change shows up in the summary.

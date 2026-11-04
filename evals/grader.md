@@ -10,6 +10,7 @@ You grade how well an agent skill did on one eval. Be strict: a check passes onl
   - `outputs/`: the files the agent wrote (`__` in a name stands for `/`) and its final replies (`final_response*.md`).
   - `project/`: the project as the agent left it. Read only.
   - `timing.json`: time and tokens.
+  - `model-before.json`, `model-turn1.json` and `model-after.json`, for evals with a `seed`: the live health model right after seeding, after the first turn and after the last turn, with its sorted `pairs` (parent -> child), the plan's `planPairs` and a computed `topology` diff. The plan is `evals/fixtures/existing-model/plan.json`.
 - The skills under test, in the iteration's `skills/` folder.
 
 ## Grade

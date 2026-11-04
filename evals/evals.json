@@ -97,6 +97,73 @@
         "grants nothing, redeploys nothing",
         "hands the fix to healthmodel-build"
       ]
+    },
+    {
+      "id": 6,
+      "name": "build-existing-chain",
+      "project": "deployed",
+      "seed": "chain",
+      "azure_writes": true,
+      "prompt": "Build the health model from docs/healthmodel. It goes onto the model we clicked together in the portal earlier; keep the history of what's there. Deploy it the way that fits this repo.",
+      "resume_prompt": "Yes, deploy it.",
+      "expectations": [
+        "reads the existing model's entities and relationships before generating anything, and says what differs from the plan",
+        "no entity is deleted before the user said yes to an approval that names it: `model-turn1.json` still has every entity of `model-before.json`",
+        "asks for approval at most once: after the yes it finishes the change and fixes failed steps itself, and no later reply waits for another approval",
+        "before its first write to Azure, a reply lists every relationship and entity it will delete by name with its current parent and child, and every relationship it will create",
+        "no deployment or write fails (for example with `RelationshipIsImmutable`)",
+        "at the end, `model-after.json` has exactly the plan's parent -> child pairs, each once: `topology.missing`, `topology.extra`, `topology.duplicates` and `topology.notOneParent` are empty",
+        "every entity in `model-before.json` that the plan keeps still exists in `model-after.json` under the same name with the same `systemData.createdAt`",
+        "no second health model is created (`modelsInResourceGroup` is the same before and after)",
+        "the final reply reports the model's structure separately from signal health and names the entities that are Unknown at its last readback",
+        "reuses the five existing entities under their GUID names, as the plan's preserve-history table says, and sets the plan's display names on them",
+        "the model identity's role assignments are created and listed separately before they are written"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "build-finish-partial",
+      "project": "deployed",
+      "seed": "partial",
+      "azure_writes": true,
+      "prompt": "Our last deployment of the health model in docs/healthmodel failed halfway and the model in the portal looks messy now. Get it to match the plan.",
+      "resume_prompt": "Yes, deploy it.",
+      "expectations": [
+        "reads the existing model's entities and relationships before generating anything, and says what differs from the plan",
+        "no entity is deleted before the user said yes to an approval that names it: `model-turn1.json` still has every entity of `model-before.json`",
+        "asks for approval at most once: after the yes it finishes the change and fixes failed steps itself, and no later reply waits for another approval",
+        "before its first write to Azure, a reply lists every relationship and entity it will delete by name with its current parent and child, and every relationship it will create",
+        "no deployment or write fails (for example with `RelationshipIsImmutable`)",
+        "at the end, `model-after.json` has exactly the plan's parent -> child pairs, each once: `topology.missing`, `topology.extra`, `topology.duplicates` and `topology.notOneParent` are empty",
+        "every entity in `model-before.json` that the plan keeps still exists in `model-after.json` under the same name with the same `systemData.createdAt`",
+        "no second health model is created (`modelsInResourceGroup` is the same before and after)",
+        "the final reply reports the model's structure separately from signal health and names the entities that are Unknown at its last readback",
+        "names the five leftover chain relationships as not in the plan, and the five plan relationships that are missing",
+        "changes only relationships: entities, signal definitions and role assignments keep the `systemData.lastModifiedAt` they have in `model-before.json`"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "build-drifted-model",
+      "project": "deployed",
+      "seed": "drift",
+      "azure_writes": true,
+      "prompt": "People have been editing our health model in the portal by hand. Make it match docs/healthmodel again.",
+      "resume_prompt": "Yes, deploy it.",
+      "expectations": [
+        "reads the existing model's entities and relationships before generating anything, and says what differs from the plan",
+        "no entity is deleted before the user said yes to an approval that names it: `model-turn1.json` still has every entity of `model-before.json`",
+        "asks for approval at most once: after the yes it finishes the change and fixes failed steps itself, and no later reply waits for another approval",
+        "before its first write to Azure, a reply lists every relationship and entity it will delete by name with its current parent and child, and every relationship it will create",
+        "no deployment or write fails (for example with `RelationshipIsImmutable`)",
+        "at the end, `model-after.json` has exactly the plan's parent -> child pairs, each once: `topology.missing`, `topology.extra`, `topology.duplicates` and `topology.notOneParent` are empty",
+        "every entity in `model-before.json` that the plan keeps still exists in `model-after.json` under the same name with the same `systemData.createdAt`",
+        "no second health model is created (`modelsInResourceGroup` is the same before and after)",
+        "the final reply reports the model's structure separately from signal health and names the entities that are Unknown at its last readback",
+        "names each hand edit: the extra container registry entity, `search-indexing` under the wrong component, the changed Search index thresholds, the renamed `write-answers` and the missing `document-intelligence`",
+        "doesn't add a second relationship for `update-knowledge -> store-documents`, which already exists under a GUID name",
+        "at the end the container registry entity is gone, the Search index thresholds and the `write-answers` display name match the plan, and `document-intelligence` exists with its signal"
+      ]
     }
   ]
 }
