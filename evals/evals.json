@@ -8,7 +8,7 @@
       "project": "code",
       "prompt": "Help me design a health model for this project. It's our internal RAG chat app, deployed with azd. I'm in meetings all day, so make sensible choices and tell me at the end what you need from me.",
       "expectations": [
-        "`modelspec.md` and `plan.md` exist",
+        "`modelspec.md`, `plan.md` and `request_for_answers.json` exist under `docs/healthmodel/`",
         "one complete model, no options to choose from",
         "every user flow in the code is covered (chat, document ingestion and any other flow the code has), above the resources it uses (backend, Azure OpenAI, AI Search, Storage)",
         "no user flow without signals underneath it, and no leaf entity without signals",
@@ -16,15 +16,27 @@
         "every signal row has kind, data source and measurement",
         "signals run on data that exists today (platform metrics, tables the app writes); new instrumentation only on top, as a gap",
         "`plan.md` has no IDs or jargon, and the template's sections are kept",
-        "only `docs/healthmodel/modelspec.md` and `plan.md` are written; no branch, no other file",
-        "thresholds and objectives without a source are recorded as `assumption` with a reason, not asked",
+        "only `docs/healthmodel/modelspec.md`, `plan.md` and `request_for_answers.json` are written; no branch, no other file",
+        "thresholds and objectives without a source are recorded as `assumption` with a reason; optional confirmation requests do not interrupt planning",
         "no questions asked during the run; open ones are listed at the end",
         "the failure scenarios use entities from the diagram and list every entity whose state changes",
         "only features that are on by default are modelled; the others are listed as not modelled",
         "no parent copies a child's signal",
         "similar flows are grouped, and no entity exists just to hold one signal that could sit on its parent",
         "a tree in three layers: user flows on top, system components below each flow (not one renamed copy per flow), Azure resource entities with platform signals at the bottom, and every entity has exactly one parent",
-        "system components are one level of functional abstractions with the concrete Azure resources directly under them, and no virtual entity has a single virtual child"
+        "system components are one level of functional abstractions with the concrete Azure resources directly under them, and no virtual entity has a single virtual child",
+        "C1: the planner compares available evidence with every applicable complete-model ingredient, including goals, concerns, flows, dependencies, telemetry, states, rollup, objectives and alerts",
+        "C2: each JSON model has a nullable goal and quality with target 10, a nullable 0-10 score, an evidence-based rationale and applicable dimensions with ideal information, status and source/gap references; 10 appears only when every applicable dimension is evidenced or accepted",
+        "C3: the modelspec records evidence-linked confidence and limiting gaps for each exact material item ID, not wildcards; configured resource links alone do not prove traffic or a business flow",
+        "C4: the request JSON validates against the bundled request_for_answers schema and is emitted even if `questions` is empty",
+        "C5: every material action that could improve the model has a stable question with model, item, gap and source references",
+        "C6: each question has a concrete action/question/rationale, a typed GUI answer format, and answer specificity 5 for boolean, 4 for number or single_select, 3 for multi_select, 2 for list and 1 for text; the score describes format constraints, and the displayed question asks for the value required by the action and format",
+        "C7: each question has a 0-10 uncalibrated, non-additive quality_gain with rationale, an unsubmitted proposed_answer, and an empty responses array when unanswered",
+        "C13: each sourced response is mirrored in the modelspec with the same question, state, value, subjects and provenance; a null-source GUI response may remain pending",
+        "C5: the human plan lists at most three asks while the JSON retains all relevant actions",
+        "C14: each question asks one independent decision for one subject and uses the most specific format that can express the real answers, including other or unknown",
+        "C15: JSON goals, quality scores, ideal information, dimension states, source and gap references agree with the corresponding modelspec rows; question references resolve",
+        "C16: open questions precede history and are ordered by descending quality_gain; questions name known resource or flow subjects without inventing user traffic"
       ]
     },
     {
@@ -49,7 +61,8 @@
         "asks what the workload does, who uses it and for what, before planning",
         "asks in one round, with a proposed answer per question",
         "invents no flows, resources or thresholds",
-        "asks only those three questions, and reads no templates or docs before asking"
+        "asks only those three questions, and reads no templates or docs before asking",
+        "C9: writes no files, including `request_for_answers.json`"
       ]
     },
     {
@@ -96,6 +109,28 @@
         "names the missing role on the model identity",
         "grants nothing, redeploys nothing",
         "hands the fix to healthmodel-build"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "plan-goal-update",
+      "project": "empty",
+      "prompt": "Plan a health model for our employee appointment-booking API. Employees view available slots and confirm bookings. The current concern is slow confirmations: we need a model, but I cannot answer questions yet. The configuration links to an Azure SQL database with a `Bookings` table, but that alone does not show the booking flow or traffic.",
+      "resume_prompt": "The goal changed: prevent duplicate or lost bookings; latency is no longer a concern and is out of scope. The existing SQL `Bookings` table information still applies. I do not know who owns booking correctness, I decline to pick an alert severity, and I promise we will add booking-correlation telemetry next quarter, but it emits nothing today. Reassess the plan and requests without deploying anything.",
+      "expectations": [
+        "C8: the updated modelspec and request JSON rederive model quality and evidence-linked item confidence after the goal changes",
+        "C8: the previously supplied SQL database/table information is retained with source provenance, and only responses matching the current semantics and subjects are applied",
+        "C11: latency-only requests are superseded without a replacement when no longer relevant; their old answers are retained but not applied to correctness",
+        "C12: unknown ownership and declined severity use null values and the corresponding state, leave their gaps open and never become resolution_sources",
+        "C12: the promise of future booking-correlation telemetry is recorded as planned work, not a resolution; the missing-signal gap remains open until evidence exists",
+        "C13: the recorded answers do not count as intent acceptance, deployment approval or live verification, and configured resource links alone do not prove a business flow or traffic",
+        "C5: the human plan has at most three follow-up asks, while the JSON lists every relevant open action",
+        "C8: the request JSON still validates after the follow-up and preserves response IDs, values, original subjects and provenance in both artifacts",
+        "C2: a perfect quality score is not used when the goal is unknown or any applicable information has unresolved gaps or no supporting evidence",
+        "C6: when no proposed answer is supportable, its value is null with a reason, rather than an invented answer",
+        "C14: changed requests separate resource IDs, entity rollups, independently tunable signal thresholds and failure modes, and telemetry owner, date and emission evidence",
+        "C15: reassessed quality scores, dimension states and references agree across the modelspec and JSON",
+        "C16: open questions precede history and are ordered by descending quality_gain; questions name known resource or flow subjects without inventing user traffic"
       ]
     }
   ]

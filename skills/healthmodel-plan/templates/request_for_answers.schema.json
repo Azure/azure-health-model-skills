@@ -1,0 +1,1363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:azure-health-model-skills:request-for-answers:1.0.0",
+  "title": "Health model information-gap requests",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "models",
+    "questions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/model"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/question"
+      },
+      "description": "Open questions first, ordered by descending quality gain; retain resolved and superseded history afterward. Ordering guides presentation and is not a validation requirement."
+    }
+  },
+  "$defs": {
+    "stableRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "modelId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "questionId": {
+      "type": "string",
+      "pattern": "^Q_[A-Z0-9]+(?:_[A-Z0-9]+)*$"
+    },
+    "responseId": {
+      "type": "string",
+      "pattern": "^R_[A-Z0-9]+(?:_[A-Z0-9]+)*$"
+    },
+    "refList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/stableRef"
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "goal",
+        "quality"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/modelId"
+        },
+        "goal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "quality": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "target",
+            "score",
+            "rationale",
+            "dimensions"
+          ],
+          "properties": {
+            "target": {
+              "const": 10
+            },
+            "score": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dimensions": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/qualityDimension"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "score": {
+                    "const": 10
+                  }
+                },
+                "required": [
+                  "score"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dimensions": {
+                    "items": {
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "evidenced",
+                            "accepted"
+                          ]
+                        },
+                        "gap_refs": {
+                          "maxItems": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "goal": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "goal"
+            ]
+          },
+          "then": {
+            "properties": {
+              "quality": {
+                "properties": {
+                  "score": {
+                    "not": {
+                      "const": 10
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "qualityDimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "ideal_information",
+        "status",
+        "source_refs",
+        "gap_refs"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/stableRef"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ideal_information": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "evidenced",
+            "accepted",
+            "partial",
+            "missing",
+            "unknown"
+          ]
+        },
+        "source_refs": {
+          "$ref": "#/$defs/refList"
+        },
+        "gap_refs": {
+          "$ref": "#/$defs/refList"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "evidenced",
+                  "accepted"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_refs": {
+                "minItems": 1
+              },
+              "gap_refs": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "booleanFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "boolean"
+        }
+      }
+    },
+    "numberFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "unit",
+        "minimum",
+        "maximum"
+      ],
+      "properties": {
+        "type": {
+          "const": "number"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "minimum": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "maximum": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "choiceOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "label"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "singleSelectFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "options",
+        "allow_other"
+      ],
+      "properties": {
+        "type": {
+          "const": "single_select"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/choiceOption"
+          }
+        },
+        "allow_other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "multiSelectFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "options",
+        "allow_other"
+      ],
+      "properties": {
+        "type": {
+          "const": "multi_select"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/choiceOption"
+          }
+        },
+        "allow_other": {
+          "type": "boolean"
+        }
+      }
+    },
+    "textFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "min_length",
+        "max_length"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "min_length": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_length": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "listItemFormat": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/booleanFormat"
+        },
+        {
+          "$ref": "#/$defs/numberFormat"
+        },
+        {
+          "$ref": "#/$defs/singleSelectFormat"
+        },
+        {
+          "$ref": "#/$defs/textFormat"
+        }
+      ]
+    },
+    "listFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "item_format",
+        "min_items",
+        "max_items"
+      ],
+      "properties": {
+        "type": {
+          "const": "list"
+        },
+        "item_format": {
+          "$ref": "#/$defs/listItemFormat"
+        },
+        "min_items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_items": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "answerFormat": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/booleanFormat"
+        },
+        {
+          "$ref": "#/$defs/numberFormat"
+        },
+        {
+          "$ref": "#/$defs/singleSelectFormat"
+        },
+        {
+          "$ref": "#/$defs/multiSelectFormat"
+        },
+        {
+          "$ref": "#/$defs/listFormat"
+        },
+        {
+          "$ref": "#/$defs/textFormat"
+        }
+      ]
+    },
+    "proposedAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "value",
+        "rationale"
+      ],
+      "properties": {
+        "state": {
+          "const": "unsubmitted"
+        },
+        "value": {},
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "responseProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_ref",
+        "attribution",
+        "location",
+        "provided_at",
+        "recorded_at"
+      ],
+      "properties": {
+        "source_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/stableRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "provided_at": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "state",
+        "value",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/responseId"
+        },
+        "state": {
+          "enum": [
+            "answered",
+            "unknown",
+            "declined",
+            "planned"
+          ]
+        },
+        "value": {},
+        "provenance": {
+          "$ref": "#/$defs/responseProvenance"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "state": {
+              "enum": [
+                "answered",
+                "planned"
+              ]
+            },
+            "value": {
+              "not": {
+                "type": "null"
+              }
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ]
+        },
+        {
+          "properties": {
+            "state": {
+              "enum": [
+                "unknown",
+                "declined"
+              ]
+            },
+            "value": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ]
+        }
+      ]
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "model_refs",
+        "item_refs",
+        "gap_refs",
+        "source_refs",
+        "status",
+        "action",
+        "question",
+        "rationale",
+        "answer_format",
+        "answer_specificity",
+        "quality_gain",
+        "quality_gain_calibration",
+        "quality_gain_rationale",
+        "proposed_answer",
+        "responses",
+        "resolution_sources",
+        "superseded_by"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/questionId"
+        },
+        "model_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/modelId"
+          }
+        },
+        "item_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/stableRef"
+          }
+        },
+        "gap_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/stableRef"
+          }
+        },
+        "source_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/stableRef"
+          }
+        },
+        "status": {
+          "enum": [
+            "open",
+            "resolved",
+            "superseded"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer_format": {
+          "$ref": "#/$defs/answerFormat"
+        },
+        "answer_specificity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "quality_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "quality_gain_calibration": {
+          "const": "uncalibrated_non_additive"
+        },
+        "quality_gain_rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "proposed_answer": {
+          "$ref": "#/$defs/proposedAnswer"
+        },
+        "responses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/response"
+          }
+        },
+        "resolution_sources": {
+          "$ref": "#/$defs/refList"
+        },
+        "superseded_by": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/questionId"
+          }
+        },
+        "supersession_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "superseded"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "supersession_reason"
+            ],
+            "properties": {
+              "supersession_reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "open",
+                  "resolved"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "superseded_by": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "resolved"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "resolution_sources": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "boolean"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer_specificity": {
+                "const": 5
+              },
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "number"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer_specificity": {
+                "const": 4
+              },
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "single_select"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer_specificity": {
+                "const": 4
+              },
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "multi_select"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer_specificity": {
+                "const": 3
+              },
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "list"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer_specificity": {
+                "const": 2
+              },
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "array"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer_specificity": {
+                "const": 1
+              },
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "list"
+                  },
+                  "item_format": {
+                    "properties": {
+                      "type": {
+                        "const": "boolean"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "item_format"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "array",
+                        "items": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "list"
+                  },
+                  "item_format": {
+                    "properties": {
+                      "type": {
+                        "const": "number"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "item_format"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "answer_format": {
+                "properties": {
+                  "type": {
+                    "const": "list"
+                  },
+                  "item_format": {
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "single_select",
+                          "text"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "item_format"
+                ]
+              }
+            },
+            "required": [
+              "answer_format"
+            ]
+          },
+          "then": {
+            "properties": {
+              "proposed_answer": {
+                "properties": {
+                  "value": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "answered",
+                          "planned"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
