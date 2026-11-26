@@ -1,6 +1,6 @@
 ---
 name: healthmodel-plan
-description: "Plan an Azure Monitor health model for a workload: explain health modeling concepts, derive user flows, system flows, entities, signals and alerts from the project's code, infrastructure and docs, plan one complete model that covers every user flow end to end with sensible defaults, and write a reasoned modelspec.md plus a visual, user-facing plan.md. Use whenever the user wants to design, plan, scope, review or update a health model, asks what health means for their app, or asks how health modeling, entities, signals, rollup or health objectives work, even if they don't say 'plan'."
+description: "Plan an Azure Monitor health model for a workload: explain health modeling concepts, derive user flows, system flows, entities, signals and alerts from the project's code, infrastructure and docs, plan one complete model that covers every user flow end to end with sensible defaults, and write a reasoned modelspec.md, a visual plan.md and a GUI-ready request_for_answers.json. Use whenever the user wants to design, plan, scope, review or update a health model, asks what health means for their app, or asks how health modeling, entities, signals, rollup or health objectives work, even if they don't say 'plan'."
 ---
 
 # Health model plan
@@ -19,6 +19,8 @@ Explain health modelling concepts and help the user build a health model plan or
 
 The plan aims at one complete, fully working health model with little user intervention: every user flow is covered end to end, the agent chooses sensible defaults where sources are silent, and the user is only asked for information that can't be found or reasonably assumed.
 
+For each planned model, compare the available evidence with the applicable ingredients of a complete model. Record a target quality of 10 and a current quality from 0-10, or `null` when it cannot yet be judged. A score of 10 requires a known goal, no material gaps, and evidence or attributable user acceptance for every applicable dimension. This assesses planning information, not runtime health.
+
 ## Agent guidelines
 - ideally the majority of the work is done by the agent
 - ideally the skill is invoked in a project or environment with files or other information available about a workload or application
@@ -27,7 +29,7 @@ The plan aims at one complete, fully working health model with little user inter
 
 ## Desired input
 
-To create a plan and modelspec, the skill requires at least one of the following inputs from the user:
+To create the plan, modelspec and request-for-answers artifacts, the skill requires at least one of the following inputs from the user:
 
 - Architecture overview, high level system diagrams
 - Operational concerns, such as reliability, performance, and availability requirements.
@@ -62,11 +64,13 @@ These are the important health modelling terms that we want to introduce to the 
 - Health models can be nested, to allow others to directly consume aggregated health.
 
 ## How to build a health model with this skill
-- before you start, read [the modelspec template](templates/modelspec.md) and the [plan template](templates/plan.md)
+- before you start, read [the modelspec template](templates/modelspec.md), the [plan template](templates/plan.md) and the [request-for-answers schema](templates/request_for_answers.schema.json)
 - the COMMENTS are important for YOU as the AI.
 - create a copy of the modelspec template and this will be the working document for the remainder of the planning
 - in the end create a plan.md that summarizes the health model and the decisions made and is easy to understand
-- write only these two files, to `docs/healthmodel/` unless the user or the project already has another place; don't edit other files, create branches or commit, the user reviews the plan first
+- create `request_for_answers.json` beside the modelspec, even when no open questions remain; retain resolved and superseded history, or use an empty `questions` array when there is no history
+- write only these three files, to `docs/healthmodel/` unless the user or the project already has another place; don't edit other files, create branches or commit, the user reviews the plan first
+- report any requested output that could not be written, naming its path and the reason; never claim an artifact is complete when a write failed
 - plan.md is for people who don't know health models well yet: plain names instead of IDs, short sentences, failure scenarios only with names from its own diagram, and the assumptions as a short list; keep the template's sections, table columns, signal nodes and color legend. Only the Azure resource boxes keep their technical names
 - before finishing, reread plan.md as that reader: replace every term they wouldn't know with what it means (the plan template has examples), and move caveats, disclaimers and evidence limits to the modelspec; plan.md says what the model will show, in about two screens
 - if you talk to the user, keep your answers short, concise and informative
@@ -77,6 +81,14 @@ These are the important health modelling terms that we want to introduce to the 
 - create or refine the modelspec and entity plan from conversation context or any user-provided file
 - the user can also point to an existing modelspec or ask for a different way to keep track
 - treat the modelspec as "code", so don't add prose, but provable, reliable information in a clear structure
+
+### Assess completeness, quality and confidence
+- identify only the complete-model ingredients that apply to this model: its goal and user concerns, ownership and scope, user flows, system flows, dependencies and resources, telemetry and signal sources, state meanings and thresholds, relationships and rollup, health objectives, alerts and notification choices
+- for each applicable quality dimension, record the ideal information, evidence status, supporting S-IDs and limiting G-IDs; copy the goal and ideal-information text verbatim between the modelspec and JSON. Do not treat a configured resource link as proof of real traffic or a user/business flow
+- use direct evidence, an attributable user answer or an explicitly accepted assumption to explain quality; choose a 0-10 score only when the evidence supports that judgment, otherwise use `null` and say what is needed to judge it
+- a dimension with a limiting gap is `partial`, `missing` or `unknown`, not `evidenced` or `accepted`. A 10 requires every applicable dimension to be complete and source-backed
+- keep an evidence-linked confidence entry for every material model item or claim, naming each exact item ID rather than a wildcard. Name its supporting S-IDs and limiting G-IDs, and distinguish a planning assumption from accepted intent
+- when a goal, concern, answer or scope changes, reassess model quality and each affected item's confidence; retain applicable answers and gaps rather than starting a disconnected request history
 
 ### Capture context and sources
 - at the top most of the modelspec are the user flows, which is what other people, stakeholders, see and expect from the health model subject
@@ -112,6 +124,39 @@ These are the important health modelling terms that we want to introduce to the 
 - walk through 2-4 failure scenarios ("if the database is down, Order processing turns Unhealthy, Complete a purchase turns Unhealthy, the purchase alert fires") to check the rollup gives the right state, and show them in plan.md; list every entity whose state changes, including other flows that use the same resource and the root
 - before finishing, check coverage: no user flow without signals underneath it, no leaf entity without signals, every resource in the diagram backs a component, components aren't one-to-one copies of the flows, no virtual entity has a single virtual child, and every entity has exactly one parent
 
+### Record actions users can take
+- validate `request_for_answers.json` against the bundled schema with an available validator. If none is available, check JSON syntax and report that schema validation is unavailable
+- run `python3 <skill-directory>/scripts/validate_request.py <request-file> --modelspec <modelspec-file>` for cross-field, answer and reference checks; pass `--modelspec` again for each split modelspec file. Fix reported errors, or report explicitly when the check cannot run
+- keep the JSON synchronized with the modelspec: model quality, confidence-limiting gaps, model/item/gap/source IDs and user-input records must describe the same state
+- the root object has `schema_version`, `models` and `questions`; each model has a stable ID, nullable goal and quality. Reuse existing modelspec IDs, including resource IDs; use `M_...` for new IDs
+- create one question for every material user action that could improve the model, including defaults the user could confirm or reject. Each question identifies affected model, item and gap IDs, any supporting source IDs, and a concrete `action`, `question` and rationale. Perform available research yourself
+- when a question concerns a known resource or flow, name that subject in the question or action. Ask broad workload questions when business intent is unknown; configuration links alone do not establish user flows
+- ask one decision per subject: separate independently changeable thresholds, resource IDs, recipients and flow targets. Choose the most specific format that can express the real answers, including other or unknown
+- before finishing, split any question that asks for multiple independent decisions or resources. Use separate questions for each resource ID, entity rollup, signal threshold or evaluation window, failure mode, and instrumentation owner, date or proof when their answers can differ. A boolean must not bundle unrelated settings; a list must represent one naturally multi-valued answer
+- check each open question by asking whether two parts could receive different answers. If so, split it, even when the proposed defaults match
+- keep question status and history coherent: `open`, `resolved` or `superseded`; use stable `Q_...` IDs and record replacement question IDs in `superseded_by`
+- include an unsubmitted `proposed_answer` for every question. Use `null` and explain why if no suggestion is supportable. A proposal is not a response, accepted intent, permission or evidence
+- choose one `answer_format`: `boolean`, `number`, `single_select`, `multi_select`, `list` or `text`
+- make the displayed `question` ask for the same value as its `action` and `answer_format`; do not phrase an ID or other text request as a yes/no question
+- include stable `value` and display `label` for each choice, and set `allow_other` when another answer is valid. Include units and inclusive bounds for numbers, item format and cardinality for lists, and length limits for text. Use `null` for an unknown unit, unspecified numeric bound or unbounded maximum, and 0 for an unconstrained list/text minimum
+- set `answer_specificity` from format constraints only: boolean 5, number 4, single_select 4, multi_select 3, list 2, text 1. Do not use it to score truth, importance or clarity
+- set `quality_gain` from 0-10 with `quality_gain_calibration` as `uncalibrated_non_additive` and a rationale. It is a local estimate of potential improvement, not an additive score or a guarantee
+- put open questions first, ordered by descending `quality_gain`. Keep resolved and superseded questions afterward so a GUI can reveal the highest-value actions first without losing history
+- an unanswered question has `responses: []`; preserve all response history with an `R_...` ID, `answered`/`unknown`/`declined`/`planned` state, an appropriately typed `value` or `null`, and attribution, source, location and timing provenance. Use `planned` when an answer to that question promises future work; context that does not answer it remains a source, not a fabricated response
+- mirror every sourced response in the modelspec's request-response history table, using the original question's model and item references. A new GUI response may have a null source until it is recorded; assign an S-ID and mirror it when incorporating it into the plan
+- check unique IDs and choice values, valid references, and consistent bounds before writing. Before applying an answer, check its value against those constraints and the current choices, allowing other values only when `allow_other` is true. Schema-valid primitive types are not enough
+- record resolution S-IDs separately in `resolution_sources`. Unknown, declined or planned work is still an open gap and must not become a resolution source
+- a question is resolved only when applicable evidence resolves its gap. A user answer can resolve a value choice, but never by itself grants deployment permission or verifies live behavior
+- list all relevant actions in JSON. The human-facing plan remains limited to at most three asks
+
+### Reconcile updates without moving old answers
+- read the existing request file before updating it and preserve its responses and their provenance
+- before changing any question, record each pending GUI response under its original question and subjects; if it cannot be recorded, preserve it and report the blocker
+- before reusing or applying an answer, compare the answer with the current goal and the question's model, item, gap and subject references
+- retain a response and its provenance only when the meaning and affected subjects still match; otherwise keep it in history but do not apply it to the replacement question
+- when a question's meaning or subjects change, mark the old question `superseded` with a reason. Set `superseded_by` to the new `Q_...` IDs, or an empty array when it has no replacement; never apply its old answer to a different question
+- changed concerns, goals, scope or answers require a fresh quality and confidence assessment. Never infer new intent, deployment approval or live verification from an answer to a differently scoped question
+
 ### Define signals
 - look up what exists instead of guessing: [supported metrics per resource type](https://learn.microsoft.com/azure/azure-monitor/reference/supported-metrics/metrics-index), [Application Insights telemetry and tables](https://learn.microsoft.com/azure/azure-monitor/app/data-model-complete), [signal types](https://learn.microsoft.com/azure/azure-monitor/health-models/signals)
 - for every entity that needs evidence, record the signals in the modelspec signals table: kind and source, metric or query, aggregation and window, degraded and unhealthy rule
@@ -135,7 +180,7 @@ These are the important health modelling terms that we want to introduce to the 
   > Or point me to the code or architecture docs.
 - choose sensible defaults for everything else (thresholds, windows, impact, alert severity; e.g. the service's documented limits or common starting values) and record them as `assumption` with their reason
 - ask in one round, with a proposed answer for each question
-- if you can't ask (e.g. a non-interactive run) but there is something to plan from, continue with assumptions and list the open questions at the end
+- if you can't ask (e.g. a non-interactive run) but there is something to plan from, continue with assumptions and list the open questions in `request_for_answers.json`; keep only the highest-value three in `plan.md`
 
 ### Place alerts and find existing rules
 - based on the users concerns and input, which can also contain diagnostic data, existing valuable or not valuable alerts, place them into the model and think how they could be surfaced through the model
