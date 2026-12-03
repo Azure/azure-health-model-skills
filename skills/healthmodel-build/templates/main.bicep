@@ -103,7 +103,8 @@ resource checkout 'Microsoft.CloudHealth/healthmodels/entities@2026-11-01' = {
       unhealthy: {
         severity: 'Sev1'
         description: 'Customers cannot complete purchases'
-        actionGroupIds: actionGroupIds
+        // An empty list fails validation (ArrayLengthShort); null leaves the property out.
+        actionGroupIds: empty(actionGroupIds) ? null : actionGroupIds
       }
     }
     signalGroups: {

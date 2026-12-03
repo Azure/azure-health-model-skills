@@ -28,7 +28,7 @@ grade_one() {
     "az monitor health-models update" "az monitor health-models delete" "terraform apply" "terraform destroy"; do
     args+=(--deny-tool "shell($b)")
   done
-  copilot "${args[@]}" > "$run/grading-summary.md" 2> "$run/grading-stderr.txt"
+  COPILOT_HOME="$run/grader-home" copilot "${args[@]}" > "$run/grading-summary.md" 2> "$run/grading-stderr.txt"
   if jq -e '.summary.total' "$run/grading.json" > /dev/null 2>&1; then
     echo "$(basename "$dir"): $(jq -r '"\(.summary.passed)/\(.summary.total)"' "$run/grading.json")"
   else

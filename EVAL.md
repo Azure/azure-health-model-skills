@@ -11,8 +11,13 @@ Realistic prompts against a real project, graded with pass/fail checks. Prompts 
 | 3 | plan | Plan a health model, with nothing to plan from | empty |
 | 4 | build | Build the plan from eval 1, verify, deploy; then "Yes, deploy it." | deployed |
 | 5 | analyze | Why is this entity Unknown? (fill in a model ID first) | code |
+| 6 | build | Build the plan onto a model clicked together in the portal; then "Yes, deploy it." | deployed |
+| 7 | build | The last deployment failed halfway, make the model match the plan; then "Yes, deploy it." | deployed |
+| 8 | build | The model was edited by hand, make it match the plan again; then "Yes, deploy it." | deployed |
 
-`code` copies the files git tracks, `deployed` also keeps local deployment state, `empty` is an empty folder.
+`code` copies the committed files (`git archive HEAD`), `deployed` adds the local deployment state in `.azure`, `empty` is an empty folder. Uncommitted files and edits in the clone stay out.
+
+Evals 6-8 start from an existing model that differs from the plan. Before the agent starts, [evals/seed.sh](evals/seed.sh) deletes and recreates the model `hm-eval-<seed>` (and its role assignments) in the demo's resource group from [evals/fixtures/existing-model](evals/fixtures/existing-model), and puts the fixture's plan in `docs/healthmodel`. It also deletes finished health model deployments from the resource group's history, the seed's own included, because agents read that history. The live model is saved as `model-before.json` after seeding, `model-turn1.json` after the first turn and `model-after.json` after the last. Health models aren't available in every region; set `HM_EVAL_MODEL_LOCATION` if `centralus` doesn't work for you.
 
 ## Setup
 
@@ -23,7 +28,7 @@ Realistic prompts against a real project, graded with pass/fail checks. Prompts 
    git clone https://github.com/Azure-Samples/azure-search-openai-demo ~/src/azure-search-openai-demo
    ```
 
-3. For evals 4 and 5, sign in to a sandbox subscription and deploy the project from the clone (`azd up`, about 20 minutes). Then open the app and ask a few questions, so the signals have data.
+3. For evals 4-8, sign in to a sandbox subscription and deploy the project from the clone (`azd up`, about 20 minutes). Then open the app and ask a few questions, so the signals have data.
 
    ```bash
    az login
@@ -52,6 +57,36 @@ evals/run.sh iteration-5 3
 ```
 
 With Claude Code instead of Copilot: `HM_EVAL_AGENT=claude`. The runner blocks `azd` deployments, deletes and Terraform apply; evals without `azure_writes` also can't deploy or assign roles.
+
+Copilot runs and grading use a fresh `COPILOT_HOME` per run, so your plugins, hooks and global instructions don't take part. `HM_EVAL_MODEL` and `HM_EVAL_EFFORT` pick the model and reasoning effort, `HM_EVAL_VARIANT` applies a skill variant from [evals/variants](evals/variants) to the iteration's skills snapshot.
+
+## Compare skill versions
+
+The runner copies `skills/` to `.eval/<iteration>/skills` only when that folder doesn't exist yet. To run another version, put it there first: the skills of a git ref, or an empty folder for no skill.
+
+```bash
+mkdir -p .eval/main-0 && git archive origin/main skills | tar -x -C .eval/main-0
+```
+
+```bash
+mkdir -p .eval/no-skill-0/skills
+```
+
+Run and grade the same evals with the same model and effort in each iteration, one iteration after another: evals 6-8 reuse the same seeded models.
+
+```bash
+HM_EVAL_EFFORT=medium evals/run.sh main-0 6 7 8 && evals/grade.sh main-0 6 7 8
+```
+
+## Matrix
+
+[evals/matrix.sh](evals/matrix.sh) runs evals 6-8 for every skill variant, model and reasoning effort, one cell after another, grades them and writes `.eval/<name>/matrix.md`. Running it again skips finished cells.
+
+```bash
+HM_MATRIX_MODELS="gpt-6.1-sol claude-sonnet-5.5" HM_MATRIX_EFFORTS="medium high" evals/matrix.sh matrix-1
+```
+
+The variants change when the build skill asks for approval: `full` (as it is: one approval before any write), `upfront` (one early yes for the whole change), `deletions-only` (the request approves everything but entity deletions, asked once before the first write) and `just-in-time` (entity deletions asked right before they run).
 
 Progress shows live in the terminal, prefixed with the eval ID. Each run folder keeps:
 
