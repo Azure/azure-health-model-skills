@@ -13,9 +13,7 @@ Realistic prompts against a real project, graded with pass/fail checks. Prompts 
 | 5 | analyze | Why is this entity Unknown? (fill in a model ID first) | code | none |
 | 6 | plan | Plan an appointment-booking model, then change its goal | empty | change goal and reconcile answers |
 
-`code` copies the files git tracks, `deployed` also keeps local deployment state, `empty` is an empty folder. Planning evals with workload information expect `docs/healthmodel/modelspec.md`, `plan.md` and `request_for_answers.json`, with open questions ranked by estimated quality gain. Eval 3 keeps the existing three-question, no-files response. Eval 6 checks the two-turn update path: model quality, confidence, request status, retained provenance and supersession are reconciled without treating proposals or promises as evidence.
-
-Run the offline request-validator checks with `python3 -m unittest discover -s evals -p 'test_request_for_answers.py'`.
+`code` copies the files git tracks, `deployed` also keeps local deployment state, `empty` is an empty folder. Planning evals with workload information expect `docs/healthmodel/modelspec.md`, `plan.md` and `request_for_answers.json` (checked against its schema), with open questions most valuable first. Eval 3 keeps the existing three-question, no-files response. Eval 6 checks the two-turn update path: new answers are recorded in the modelspec, questions that no longer apply are dropped or replaced, and proposals or promises are not treated as evidence.
 
 ## Setup
 

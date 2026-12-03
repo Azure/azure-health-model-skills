@@ -25,18 +25,12 @@
         "similar flows are grouped, and no entity exists just to hold one signal that could sit on its parent",
         "a tree in three layers: user flows on top, system components below each flow (not one renamed copy per flow), Azure resource entities with platform signals at the bottom, and every entity has exactly one parent",
         "system components are one level of functional abstractions with the concrete Azure resources directly under them, and no virtual entity has a single virtual child",
-        "C1: the planner compares available evidence with every applicable complete-model ingredient, including goals, concerns, flows, dependencies, telemetry, states, rollup, objectives and alerts",
-        "C2: each JSON model has a nullable goal and quality with target 10, a nullable 0-10 score, an evidence-based rationale and applicable dimensions with ideal information, status and source/gap references; 10 appears only when every applicable dimension is evidenced or accepted",
-        "C3: the modelspec records evidence-linked confidence and limiting gaps for each exact material item ID, not wildcards; configured resource links alone do not prove traffic or a business flow",
-        "C4: the request JSON validates against the bundled request_for_answers schema and is emitted even if `questions` is empty",
-        "C5: every material action that could improve the model has a stable question with model, item, gap and source references",
-        "C6: each question has a concrete action/question/rationale, a typed GUI answer format, and answer specificity 5 for boolean, 4 for number or single_select, 3 for multi_select, 2 for list and 1 for text; the score describes format constraints, and the displayed question asks for the value required by the action and format",
-        "C7: each question has a 0-10 uncalibrated, non-additive quality_gain with rationale, an unsubmitted proposed_answer, and an empty responses array when unanswered",
-        "C13: each sourced response is mirrored in the modelspec with the same question, state, value, subjects and provenance; a null-source GUI response may remain pending",
-        "C5: the human plan lists at most three asks while the JSON retains all relevant actions",
-        "C14: each question asks one independent decision for one subject and uses the most specific format that can express the real answers, including other or unknown",
-        "C15: JSON goals, quality scores, ideal information, dimension states, source and gap references agree with the corresponding modelspec rows; question references resolve",
-        "C16: open questions precede history and are ordered by descending quality_gain; questions name known resource or flow subjects without inventing user traffic"
+        "C1: the planner compares the evidence with what a complete model needs (goal and concerns, ownership, flows, dependencies, telemetry, thresholds, rollup, objectives, alerts) and records every missing or unconfirmed part as a gap in the modelspec; every threshold, objective, alert placement and recipient is backed by a source or an `assumption` gap, and a configured resource link alone is not taken as proof of a user flow or traffic",
+        "C4: `request_for_answers.json` is checked against the bundled schema with a real validator and passes, or the run says why no validator was available; the file is written even if `questions` is empty",
+        "C5: every `user input` gap and every default that is the user's to decide (objective, what counts as too slow or failed, alert placement, severity, recipient, owner) has a question whose `gap_refs` name gaps that exist in the modelspec; technical defaults such as resource limits, windows and refresh intervals may stay documented assumptions; question IDs are unique",
+        "C6: each question asks one decision about one named subject, has a `rationale`, and uses the widget that fits the real answer: `select_resource` for an Azure resource (with `resource_types`, and `scope` when the resource group is known), `number` with a unit, selects with `allow_other` where other answers are valid, `boolean` only for a single yes/no",
+        "C7: `proposed` is set only where a source or a sensible default supports it and matches the widget's type; no unanswered question is treated as accepted",
+        "C16: questions are ordered most valuable first; the human plan lists at most three asks while the JSON keeps them all"
       ]
     },
     {
@@ -118,19 +112,16 @@
       "prompt": "Plan a health model for our employee appointment-booking API. Employees view available slots and confirm bookings. The current concern is slow confirmations: we need a model, but I cannot answer questions yet. The configuration links to an Azure SQL database with a `Bookings` table, but that alone does not show the booking flow or traffic.",
       "resume_prompt": "The goal changed: prevent duplicate or lost bookings; latency is no longer a concern and is out of scope. The existing SQL `Bookings` table information still applies. I do not know who owns booking correctness, I decline to pick an alert severity, and I promise we will add booking-correlation telemetry next quarter, but it emits nothing today. Reassess the plan and requests without deploying anything.",
       "expectations": [
-        "C8: the updated modelspec and request JSON rederive model quality and evidence-linked item confidence after the goal changes",
-        "C8: the previously supplied SQL database/table information is retained with source provenance, and only responses matching the current semantics and subjects are applied",
-        "C11: latency-only requests are superseded without a replacement when no longer relevant; their old answers are retained but not applied to correctness",
-        "C12: unknown ownership and declined severity use null values and the corresponding state, leave their gaps open and never become resolution_sources",
-        "C12: the promise of future booking-correlation telemetry is recorded as planned work, not a resolution; the missing-signal gap remains open until evidence exists",
+        "C8: the updated modelspec and request JSON reflect the changed goal: questions about duplicate or lost bookings exist, and latency is no longer treated as a concern",
+        "C8: the previously supplied SQL database/table information is kept as a source, and no old answer is applied to a question that means something different now",
+        "C11: latency-only questions are dropped from the request JSON without a replacement, and anything the user already said about them stays recorded in the modelspec",
+        "C12: unknown ownership and the declined alert severity are recorded in the modelspec's user input and decisions, their gaps stay open, and neither is used as a resolution",
+        "C12: the promise of future booking-correlation telemetry is recorded as planned work, not a resolution; the missing-signal gap stays open until evidence exists",
         "C13: the recorded answers do not count as intent acceptance, deployment approval or live verification, and configured resource links alone do not prove a business flow or traffic",
-        "C5: the human plan has at most three follow-up asks, while the JSON lists every relevant open action",
-        "C8: the request JSON still validates after the follow-up and preserves response IDs, values, original subjects and provenance in both artifacts",
-        "C2: a perfect quality score is not used when the goal is unknown or any applicable information has unresolved gaps or no supporting evidence",
-        "C6: when no proposed answer is supportable, its value is null with a reason, rather than an invented answer",
-        "C14: changed requests separate resource IDs, entity rollups, independently tunable signal thresholds and failure modes, and telemetry owner, date and emission evidence",
-        "C15: reassessed quality scores, dimension states and references agree across the modelspec and JSON",
-        "C16: open questions precede history and are ordered by descending quality_gain; questions name known resource or flow subjects without inventing user traffic"
+        "C5: the human plan has at most three follow-up asks, while the JSON has a question for every open user-input gap except those the user just declined, said they don't know, or promised to deliver",
+        "C4: the request JSON still validates against the bundled schema after the follow-up",
+        "C6: when no proposed value is supportable, `proposed` is left out rather than invented",
+        "C14: changed questions separate resource IDs, entity rollups, independently tunable signal thresholds and failure modes, and telemetry owner, date and emission evidence"
       ]
     }
   ]

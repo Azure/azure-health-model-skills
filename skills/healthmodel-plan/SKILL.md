@@ -19,8 +19,6 @@ Explain health modelling concepts and help the user build a health model plan or
 
 The plan aims at one complete, fully working health model with little user intervention: every user flow is covered end to end, the agent chooses sensible defaults where sources are silent, and the user is only asked for information that can't be found or reasonably assumed.
 
-For each planned model, compare the available evidence with the applicable ingredients of a complete model. Record a target quality of 10 and a current quality from 0-10, or `null` when it cannot yet be judged. A score of 10 requires a known goal, no material gaps, and evidence or attributable user acceptance for every applicable dimension. This assesses planning information, not runtime health.
-
 ## Agent guidelines
 - ideally the majority of the work is done by the agent
 - ideally the skill is invoked in a project or environment with files or other information available about a workload or application
@@ -68,7 +66,7 @@ These are the important health modelling terms that we want to introduce to the 
 - the COMMENTS are important for YOU as the AI.
 - create a copy of the modelspec template and this will be the working document for the remainder of the planning
 - in the end create a plan.md that summarizes the health model and the decisions made and is easy to understand
-- create `request_for_answers.json` beside the modelspec, even when no open questions remain; retain resolved and superseded history, or use an empty `questions` array when there is no history
+- create `request_for_answers.json` beside the modelspec, even when no questions remain (`"questions": []`)
 - write only these three files, to `docs/healthmodel/` unless the user or the project already has another place; don't edit other files, create branches or commit, the user reviews the plan first
 - report any requested output that could not be written, naming its path and the reason; never claim an artifact is complete when a write failed
 - plan.md is for people who don't know health models well yet: plain names instead of IDs, short sentences, failure scenarios only with names from its own diagram, and the assumptions as a short list; keep the template's sections, table columns, signal nodes and color legend. Only the Azure resource boxes keep their technical names
@@ -82,14 +80,6 @@ These are the important health modelling terms that we want to introduce to the 
 - the user can also point to an existing modelspec or ask for a different way to keep track
 - treat the modelspec as "code", so don't add prose, but provable, reliable information in a clear structure
 
-### Assess completeness, quality and confidence
-- identify only the complete-model ingredients that apply to this model: its goal and user concerns, ownership and scope, user flows, system flows, dependencies and resources, telemetry and signal sources, state meanings and thresholds, relationships and rollup, health objectives, alerts and notification choices
-- for each applicable quality dimension, record the ideal information, evidence status, supporting S-IDs and limiting G-IDs; copy the goal and ideal-information text verbatim between the modelspec and JSON. Do not treat a configured resource link as proof of real traffic or a user/business flow
-- use direct evidence, an attributable user answer or an explicitly accepted assumption to explain quality; choose a 0-10 score only when the evidence supports that judgment, otherwise use `null` and say what is needed to judge it
-- a dimension with a limiting gap is `partial`, `missing` or `unknown`, not `evidenced` or `accepted`. A 10 requires every applicable dimension to be complete and source-backed
-- keep an evidence-linked confidence entry for every material model item or claim, naming each exact item ID rather than a wildcard. Name its supporting S-IDs and limiting G-IDs, and distinguish a planning assumption from accepted intent
-- when a goal, concern, answer or scope changes, reassess model quality and each affected item's confidence; retain applicable answers and gaps rather than starting a disconnected request history
-
 ### Capture context and sources
 - at the top most of the modelspec are the user flows, which is what other people, stakeholders, see and expect from the health model subject
 - give stable identities to the collected data and sources and reference them in decisions. It should be transparent where information comes from and on what decisions are based on
@@ -102,7 +92,18 @@ These are the important health modelling terms that we want to introduce to the 
 ### Derive entities and resolve gaps
 - when you come up with entities, record its identity and why it needs to exist in short terms and references, so it's easy to update when a source changes
 - don't invent facts (flows, resources, commitments), record gaps and lack of information, and help the user to follow up on it
+- compare what you found with what a complete model needs (its goal and user concerns, ownership and scope, user flows, system flows, dependencies and resources, telemetry and signal sources, state meanings and thresholds, relationships and rollup, health objectives, alerts and notification choices) and record every missing or unconfirmed part as a gap. A configured resource link alone doesn't prove traffic or a user flow
 - classify each gap as `research/lookup` for discoverable facts, `user input` for when a user input is required, or `assumption` for a default you chose that the user can change later
+
+### Order the question frontier
+- before serializing `request_for_answers.json`, use the [question-graph reference](references/question-graph.md) as an internal reasoning contract. The [schema](templates/question_graph.schema.json) and [starter template](templates/question_graph.template.json) are tooling aids, not a fourth user deliverable
+- start at the outcome and treat Azure resource types as scenario candidates. A type combination can unlock an investigation, but only scoped Reader evidence, code, configuration, or telemetry can confirm the candidate
+- resolve discoverable facts before asking. Keep Reader outcomes distinct: `observed`, `absent`, `denied`, `unsupported`, and `unknown`; incomplete access is never proof of absence
+- give every planning question graph-only metadata: a semantic `decisionKey`, hard `dependsOn` prerequisites, `resolutionChannel`, `answerState`, `proposalMode`, and explainable priority factors. Add `suppressedByAbsentEvidence` only when a complete absence makes the question inapplicable. Keep this metadata out of `request_for_answers.json` until that separate schema deliberately adds it
+- deduplicate by decision meaning, scope, applicability, and answer domain, not by question text or `gap_refs`. Keep a stable question ID while the semantics stay the same and union only equivalent gap references
+- ask only dependency-ready, user-owned decisions. Keep the full applicable request backlog ordered, present at most three in the human plan, and retain blocked or safely assumed decisions only as context
+- `unknown` or `declined` suppresses another prompt for the current scope but does not close the gap. Reversible technical windows, refresh intervals and conventional limits stay visible assumptions unless they express a user commitment
+- do not copy graph confidence or prototype ratings into the model. Inventory, Reader, measurement, user input and assumption are evidence bases, not production truth
 
 ### Cover every user flow
 - keep the model small enough to read at a glance: group similar user flows into one larger flow (e.g. "search products" and "browse categories" become "find products"), and put signals that belong together on the same entity instead of one entity per signal
@@ -124,38 +125,22 @@ These are the important health modelling terms that we want to introduce to the 
 - walk through 2-4 failure scenarios ("if the database is down, Order processing turns Unhealthy, Complete a purchase turns Unhealthy, the purchase alert fires") to check the rollup gives the right state, and show them in plan.md; list every entity whose state changes, including other flows that use the same resource and the root
 - before finishing, check coverage: no user flow without signals underneath it, no leaf entity without signals, every resource in the diagram backs a component, components aren't one-to-one copies of the flows, no virtual entity has a single virtual child, and every entity has exactly one parent
 
-### Record actions users can take
-- validate `request_for_answers.json` against the bundled schema with an available validator. If none is available, check JSON syntax and report that schema validation is unavailable
-- run `python3 <skill-directory>/scripts/validate_request.py <request-file> --modelspec <modelspec-file>` for cross-field, answer and reference checks; pass `--modelspec` again for each split modelspec file. Fix reported errors, or report explicitly when the check cannot run
-- keep the JSON synchronized with the modelspec: model quality, confidence-limiting gaps, model/item/gap/source IDs and user-input records must describe the same state
-- the root object has `schema_version`, `models` and `questions`; each model has a stable ID, nullable goal and quality. Reuse existing modelspec IDs, including resource IDs; use `M_...` for new IDs
-- create one question for every material user action that could improve the model, including defaults the user could confirm or reject. Each question identifies affected model, item and gap IDs, any supporting source IDs, and a concrete `action`, `question` and rationale. Perform available research yourself
-- when a question concerns a known resource or flow, name that subject in the question or action. Ask broad workload questions when business intent is unknown; configuration links alone do not establish user flows
-- ask one decision per subject: separate independently changeable thresholds, resource IDs, recipients and flow targets. Choose the most specific format that can express the real answers, including other or unknown
-- before finishing, split any question that asks for multiple independent decisions or resources. Use separate questions for each resource ID, entity rollup, signal threshold or evaluation window, failure mode, and instrumentation owner, date or proof when their answers can differ. A boolean must not bundle unrelated settings; a list must represent one naturally multi-valued answer
-- check each open question by asking whether two parts could receive different answers. If so, split it, even when the proposed defaults match
-- keep question status and history coherent: `open`, `resolved` or `superseded`; use stable `Q_...` IDs and record replacement question IDs in `superseded_by`
-- include an unsubmitted `proposed_answer` for every question. Use `null` and explain why if no suggestion is supportable. A proposal is not a response, accepted intent, permission or evidence
-- choose one `answer_format`: `boolean`, `number`, `single_select`, `multi_select`, `list` or `text`
-- make the displayed `question` ask for the same value as its `action` and `answer_format`; do not phrase an ID or other text request as a yes/no question
-- include stable `value` and display `label` for each choice, and set `allow_other` when another answer is valid. Include units and inclusive bounds for numbers, item format and cardinality for lists, and length limits for text. Use `null` for an unknown unit, unspecified numeric bound or unbounded maximum, and 0 for an unconstrained list/text minimum
-- set `answer_specificity` from format constraints only: boolean 5, number 4, single_select 4, multi_select 3, list 2, text 1. Do not use it to score truth, importance or clarity
-- set `quality_gain` from 0-10 with `quality_gain_calibration` as `uncalibrated_non_additive` and a rationale. It is a local estimate of potential improvement, not an additive score or a guarantee
-- put open questions first, ordered by descending `quality_gain`. Keep resolved and superseded questions afterward so a GUI can reveal the highest-value actions first without losing history
-- an unanswered question has `responses: []`; preserve all response history with an `R_...` ID, `answered`/`unknown`/`declined`/`planned` state, an appropriately typed `value` or `null`, and attribution, source, location and timing provenance. Use `planned` when an answer to that question promises future work; context that does not answer it remains a source, not a fabricated response
-- mirror every sourced response in the modelspec's request-response history table, using the original question's model and item references. A new GUI response may have a null source until it is recorded; assign an S-ID and mirror it when incorporating it into the plan
-- check unique IDs and choice values, valid references, and consistent bounds before writing. Before applying an answer, check its value against those constraints and the current choices, allowing other values only when `allow_other` is true. Schema-valid primitive types are not enough
-- record resolution S-IDs separately in `resolution_sources`. Unknown, declined or planned work is still an open gap and must not become a resolution source
-- a question is resolved only when applicable evidence resolves its gap. A user answer can resolve a value choice, but never by itself grants deployment permission or verifies live behavior
-- list all relevant actions in JSON. The human-facing plan remains limited to at most three asks
+### Write `request_for_answers.json`
+- research what you can yourself first. Then turn every `user input` gap into a question, plus each `assumption` that is the user's to decide: an objective or promise, what counts as too slow or too failed for a flow, alert placement, severity, recipients, owners. Keep technical defaults (resource limits such as CPU, windows, refresh intervals) as `assumption` gaps without a question
+- the [schema](templates/request_for_answers.schema.json) lists every field and has an example (illustrative, not for this workload); a GUI shows each question as a form field and writes the user's response into it
+- validate the file and fix every error: `uvx check-jsonschema --schemafile <skill-directory>/templates/request_for_answers.schema.json <request-file>` needs nothing installed but `uv`, and any other JSON Schema validator (`ajv`, Python `jsonschema`) works too. If none can run, check that it parses (`jq empty`) and say the schema check was skipped
+- ask one decision about one named subject: name the flow or resource in the question, and split it when two parts could get different answers (each resource, entity rollup, threshold or window, failure mode, recipient, and an instrumentation owner, date or proof). Ask broad workload questions only when business intent is unknown
+- pick the widget that fits the real answer: `boolean` for one yes/no, `number` with its unit and bounds, `single_select` or `multi_select` for known options (set `allow_other` when other answers are valid), `select_resource` when the answer is an existing Azure resource (a workspace, an Application Insights instance, an action group, an alert rule; set `resource_types`, and `scope` as the full ID of the resource group, when you know them), and `text` only when nothing else fits
+- add `proposed` when a source or a sensible default supports it, and give its reason in `rationale`; leave it out otherwise. A proposal is not an answer, accepted intent, permission or evidence
+- `gap_refs` names the modelspec gaps the answer closes. Question IDs (`Q_...`) are unique and stay the same only while the question means the same thing
+- most valuable question first: `plan.md` shows the first three asks in plain words, as its template says ("Which Azure environment…", not "resource group"), and the JSON keeps all of them. Before finishing, start from each policy you proposed (every threshold, objective, alert, recovery notification and recipient) and check that a source or an `assumption` gap backs it, and that every user-owned gap has a question, unless the user just answered it `unknown` or declined it
 
-### Reconcile updates without moving old answers
-- read the existing request file before updating it and preserve its responses and their provenance
-- before changing any question, record each pending GUI response under its original question and subjects; if it cannot be recorded, preserve it and report the blocker
-- before reusing or applying an answer, compare the answer with the current goal and the question's model, item, gap and subject references
-- retain a response and its provenance only when the meaning and affected subjects still match; otherwise keep it in history but do not apply it to the replacement question
-- when a question's meaning or subjects change, mark the old question `superseded` with a reason. Set `superseded_by` to the new `Q_...` IDs, or an empty array when it has no replacement; never apply its old answer to a different question
-- changed concerns, goals, scope or answers require a fresh quality and confidence assessment. Never infer new intent, deployment approval or live verification from an answer to a differently scoped question
+### Apply answers and updates
+- read the existing file before you rewrite it: the GUI writes the user's `response` into a question, and a rewrite that drops it loses the answer
+- before you change or remove a question, record its response in the modelspec's "User input and decisions" with an S-ID; if the GUI gave no author or time, say so instead of guessing. If you can't record it, leave the question as it is and report why
+- apply a response only if it fits the widget (type, bounds, one of the options unless `allow_other`, a resource inside the scope) and the question still means what it did when asked. `unknown` and `declined` leave the gap open. A response that doesn't fit is recorded as not applied; keep the question without that `response` and say in its `rationale` what to fix, so it isn't recorded twice
+- an answer supplies information. It doesn't accept intent, approve deployment or verify live behavior, and a promise to add telemetry later closes no gap; mark a gap `done` only when evidence provides what was missing, citing its S-ID
+- then keep only questions still worth asking: drop the ones the user answered or skipped (`unknown` or `declined`) and the ones that no longer apply (the modelspec keeps their history and any open gap). Drop a question only for an answer or change about its own subject: an `unknown` about who owns a flow doesn't retire the question about who owns the model. When a changed goal or scope changes what a question asks, drop it and ask a new one under a new ID rather than reuse the old answer
 
 ### Define signals
 - look up what exists instead of guessing: [supported metrics per resource type](https://learn.microsoft.com/azure/azure-monitor/reference/supported-metrics/metrics-index), [Application Insights telemetry and tables](https://learn.microsoft.com/azure/azure-monitor/app/data-model-complete), [signal types](https://learn.microsoft.com/azure/azure-monitor/health-models/signals)
@@ -184,7 +169,7 @@ These are the important health modelling terms that we want to introduce to the 
 
 ### Place alerts and find existing rules
 - based on the users concerns and input, which can also contain diagnostic data, existing valuable or not valuable alerts, place them into the model and think how they could be surfaced through the model
-- to find out whether a suitable alert rule already exists, read alert rules only in the agreed scope and return full rule IDs with target, condition and enabled state; several matches go to the user to pick, and an incomplete read is a `research/lookup` gap, not proof that no rule exists
+- to find out whether a suitable alert rule already exists, read alert rules only in the agreed scope and return full rule IDs with target, condition and enabled state; several matches go to the user to pick (a `select_resource` question limited to that scope), and an incomplete read is a `research/lookup` gap, not proof that no rule exists
 
 ## Follow through
 - use visualization, canvas or other tools to engage the user and encourage that they understand what is being built

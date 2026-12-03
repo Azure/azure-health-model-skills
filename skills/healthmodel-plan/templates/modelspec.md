@@ -15,7 +15,7 @@ Every item table, including added tables, has a Status column. Initialize identi
 - other stati are possible if they are needed
 - status changes can be done any time as work progresses, the user needs to be notified which items you updated the status on
 - you can use temporary JSON files, todo tool or other skills to track and manage the work, but the modelspec needs to stay in sync as well
-- To better find and manage references, give every managed item (e.g. health model, entity, relationship, signals, ..) a unique prefix and stable identifier. E.g. M_MYWEBSITE for a model about a website. Separate an ID from its description with `;`, `: `, ` - ` or ` / `.  -->
+- To better find and manage references, give every managed item (e.g. health model, entity, relationship, signals, ..) a unique prefix and stable identifier. E.g. M_MYWEBSITE for a model about a website.  -->
 
 ## What does health mean for my workload?
 <!-- Ask the user or come up with a simple sentence on what health means. Instead of longer sentences, is also fine to use bullet points. 
@@ -35,24 +35,6 @@ Due to separated teams or ownership, we might start with modelling a subset of t
 | Model Name | Purpose and platform/workload role | Owner and team/organizational/legal boundary | Tenant, subscription and resource scope | Sources or gap | Status |
 |----------------|------------------------------------|---------------------------------------------|-----------------------------------------|----------------------|--------|
 | <stable plan ID; exact model resource ID if known> | <purpose and role, or gap> | <source-backed owner/boundary, or unknown> | <known scope and consent, or gap> |  <S-IDs with locators, or missing evidence> | new |
-
-## Model quality
-<!-- Assess quality only for dimensions applicable to this model. Target is always 10. Current quality is 0-10 or unknown (`null` in request_for_answers.json). For an unknown score, start the current-quality cell with `unknown` or `Quality cannot be scored`, then give the reason. Copy each model goal and ideal-information text verbatim into the JSON. A score of 10 requires a known goal, no material gaps, and evidence or explicit acceptance for every applicable dimension. Reassess this table and the confidence register whenever the goal, concerns, scope or answers change. -->
-
-| Model ID | Goal | Target quality | Current quality and evidence-based rationale | Status |
-|----------|------|----------------|----------------------------------------------|--------|
-| <M_... model ID> | <goal, or unknown> | 10 | <0-10 or unknown; why the evidence supports this judgment> | new |
-
-| Model ID and quality dimension | Ideal information for a complete model | Evidence state and rationale | Supporting S-IDs | Limiting G-IDs | Status |
-|--------------------------------|----------------------------------------|------------------------------|------------------|----------------|--------|
-| <model ID; dimension ID and name> | <the information that would complete this applicable dimension> | <evidenced, accepted, partial, missing or unknown; why> | <S-IDs with locators, or none> | <G-IDs, or none> | new |
-
-## Evidence and confidence register
-<!-- Every material model item or claim planned or changed must appear here with its exact ID, not a wildcard, including goals, concerns, ownership, flows, resources, entities, relationships, signals, thresholds, objectives, rollup, alerts and assumptions. Confidence is `high`, `medium`, `low` or `unknown` and describes support for the planning statement, not approval or runtime proof. `high` requires direct, current evidence; `medium` permits partial or indirect evidence; `low` covers a reasoned proposal or default; `unknown` means the available information cannot support a judgment. A configured resource link alone does not prove traffic or a business flow. -->
-
-| Model/item ID and material claim | Confidence and evidence-linked rationale | Supporting S-IDs | Limiting G-IDs | Status |
-|----------------------------------|-------------------------------------------|------------------|----------------|--------|
-| <model/item ID; planned or changed claim> | <high, medium, low or unknown; why the cited evidence supports it> | <S-IDs with locators> | <G-IDs and the specific limit, or none> | new |
 
 ## High-level health model diagram
 
@@ -111,7 +93,7 @@ flowchart TB
 
 ## User concerns and priorities
 
-<!-- If no concern is supplied, record `No concern supplied` and a user-input gap, not a concern ID or confidence entry. Each missing-input row must reference an open user-input or research gap. For this check, use gap status `new`, `open`, `pending`, `in progress`, `blocked` or `problem: <reason>`; actual concerns need their own IDs. -->
+<!-- If no concern is supplied, record `No concern supplied` and a user-input gap; an actual concern needs its own ID. -->
 
 | Concern or priority | User impact and service expectations | Sources or gap | Status |
 |---------------------|--------------------------------------|----------------|--------|
@@ -152,18 +134,11 @@ flowchart TB
 
 ## User input and decisions
 
-<!-- Record each material input and decision, including confirmations, unknown, declined and planned responses, with its source and attribution. Use actual available event metadata for the input/decision time and the actual capture clock for Recorded at, with unambiguous timezone-bearing timestamps. If the original time, timezone or attribution is unavailable, say so; do not backdate it from capture time. Preserve known partial metadata and its limitation. Changed decisions retain earlier records and link the superseding source. A response is not acceptance, deployment approval or live verification unless separately and explicitly stated with a matching subject. -->
+<!-- Record each material input and decision, including confirmations, unknown, declined and planned responses, and answers submitted through request_for_answers.json (with the question ID and text, as the question is removed once applied), with its source and attribution. Use actual available event metadata for the input/decision time and the actual capture clock for Recorded at, with unambiguous timezone-bearing timestamps. If the original time, timezone or attribution is unavailable, say so; do not backdate it from capture time. Preserve known partial metadata and its limitation. Changed decisions retain earlier records and link the superseding source. A response is not acceptance, deployment approval or live verification unless separately and explicitly stated with a matching subject. -->
 
 | Input or decision and affected items | Attribution and source | Input/decision date/time | Recorded at | Status |
 |-------------------------------------|------------------------|--------------------------|-------------|--------|
 | <what was supplied/decided; model/entity/flow/alert/gap IDs> | <user/actor and S-ID with message/file locator, or explicit unavailable fields> | <actual original date/time and timezone, or unavailable> | <actual capture date/time with timezone> | new |
-
-## Request response history
-
-<!-- Mirror each sourced request response in one row. When there are no sourced responses, leave the table empty without a placeholder row. Copy the question's model and item references as they were when answered; keep the row with the original question if it is superseded. Encode values, reference arrays, attribution, location and timestamps as JSON, using null for unavailable values and escaping table pipes as \|. A GUI response with a null source may remain pending in JSON until recorded. Inputs that do not answer a question stay in User input and decisions, without inventing a response. -->
-
-| Question ID | Response ID | State | Value (JSON) | Model refs (JSON) | Item refs (JSON) | Source ID | Attribution (JSON) | Location (JSON) | Provided at (JSON) | Recorded at (JSON) | Status |
-|-------------|-------------|-------|--------------|-------------------|------------------|-----------|--------------------|-----------------|--------------------|--------------------|--------|
 
 ## Derived entity plan
 
@@ -189,15 +164,15 @@ flowchart TB
 
 ## Gaps and open decisions
 
-| Gap or conflict | Category | Affected items | Known evidence and alternatives | Required resolution and owner | Resolution sources | Status |
-|-----------------|----------|----------------|--------------------------------|-------------------------------|--------------------|--------|
-| <gap ID; missing, ambiguous, conflicting or unavailable evidence> | <research/lookup, user input or assumption> | <model/entity/flow/alert/intent IDs> | <S-IDs, known scope/time and competing interpretations, or no evidence> | <next check or user choice, responsible skill/user and completion evidence required> | <S-IDs that resolve this gap, or none> | new |
+| Gap or conflict | Category | Affected items | Known evidence and alternatives | Required resolution and owner | Status |
+|-----------------|----------|----------------|--------------------------------|-------------------------------|--------|
+| <gap ID; missing, ambiguous, conflicting or unavailable evidence> | <research/lookup, user input or assumption> | <model/entity/flow/alert/intent IDs> | <S-IDs, known scope/time and competing interpretations, or no evidence> | <next check or user choice, responsible skill/user and completion evidence required> | new |
 
 <!-- `research/lookup` covers discoverable facts, such as accessible source contents or scoped rule inventory. `assumption` covers defaults the agent chose where sources are silent (thresholds, windows, impact, alert severity); they don't block the plan and the user can change them later. `user input` covers commitments, health goals, placement or preference decisions, and access/consent the user must supply. Separate factual lookup and value-choice gaps when both are missing. An available read may resolve a fact, not choose a commitment or grant access. A denied lookup can leave a research problem plus a user-input access/consent gap; do not repair permissions.
 
 Do not accept affected intent until evidence is resolved or the user explicitly confirms the concrete intent despite the gap. Record that confirmation as an S-ID; retain any unresolved observation gap without claiming measurement.
 
-An unknown or declined response stays open and is not a resolution source. A promise to add instrumentation does not resolve the missing telemetry or signal gap. Close a gap only from applicable evidence or an explicit, matching value decision; record that source separately. When a goal or subject changes, retain the old records, mark replaced requests as superseded and apply old answers only when their semantics still match. -->
+A gap is `done` only when applicable evidence or an explicit, matching value decision provides what was missing; cite its S-ID in Status. An unknown or declined response leaves it open, and a promise to add instrumentation does not resolve a missing telemetry or signal gap. When a goal or subject changes, keep the old records and apply old answers only when their semantics still match. -->
 
 ## Intent acceptance
 

@@ -1,0 +1,176 @@
+{
+  "schema_version": "1.0.0",
+  "questions": [
+    {
+      "id": "Q_FLOW_SCOPE",
+      "gap_refs": ["G_FLOW_SCOPE", "G_PLAYGROUND_SCOPE"],
+      "question": "Which user outcomes should the Azure Health Model Demo cover?",
+      "rationale": "The ARM template shows endpoint checks and deployed services, not which user journeys matter. Proposed: include the home page and MCP endpoint; add or remove other outcomes.",
+      "widget": {
+        "type": "multi_select",
+        "options": [
+          {"value": "home", "label": "Open the Health Pulse home page"},
+          {"value": "mcp_health", "label": "Reach the MCP health endpoint"},
+          {"value": "agent_task", "label": "Complete a health-model task with the agent"},
+          {"value": "playground", "label": "Use the Playground experience"}
+        ],
+        "allow_other": true,
+        "proposed": ["home", "mcp_health"]
+      }
+    },
+    {
+      "id": "Q_CONCERNS",
+      "gap_refs": ["G_CONCERN"],
+      "question": "What user impact or failure should make the Azure Health Model Demo urgent to investigate?",
+      "rationale": "No operational concern or service promise is present in the ARM template. The answer sets priority for the model and alerts.",
+      "widget": {"type": "text"}
+    },
+    {
+      "id": "Q_OWNER",
+      "gap_refs": ["G_OWNER"],
+      "question": "Which team or person owns the Azure Health Model Demo health model?",
+      "rationale": "The owner is needed to maintain the model and resolve health gaps.",
+      "widget": {"type": "text"}
+    },
+    {
+      "id": "Q_HOME_OBJECTIVE",
+      "gap_refs": ["G_HOME_OBJECTIVE"],
+      "question": "What availability target should the Health Pulse home-page flow meet?",
+      "rationale": "Sets the flow's health objective over 30 days. Proposed: 99.9%, a starting value rather than a supplied commitment.",
+      "widget": {"type": "number", "unit": "%", "min": 0, "max": 100, "proposed": 99.9}
+    },
+    {
+      "id": "Q_MCP_OBJECTIVE",
+      "gap_refs": ["G_MCP_OBJECTIVE"],
+      "question": "What availability target should the MCP health flow meet?",
+      "rationale": "Sets the flow's health objective over 30 days. Proposed: 99.9%, a starting value rather than a supplied commitment.",
+      "widget": {"type": "number", "unit": "%", "min": 0, "max": 100, "proposed": 99.9}
+    },
+    {
+      "id": "Q_HOME_DEGRADED",
+      "gap_refs": ["G_HOME_THRESHOLDS"],
+      "question": "What percentage of failed home-page checks in 15 minutes should mark that flow Degraded?",
+      "rationale": "Sets the early-warning threshold. Proposed: above 10%; retries affect the number of samples.",
+      "widget": {"type": "number", "unit": "%", "min": 0, "max": 100, "proposed": 10}
+    },
+    {
+      "id": "Q_HOME_UNHEALTHY",
+      "gap_refs": ["G_HOME_THRESHOLDS"],
+      "question": "What percentage of failed home-page checks in 15 minutes should mark that flow Unhealthy?",
+      "rationale": "Sets the unacceptable failure threshold. Proposed: above 30%; tune after checking actual test result volume.",
+      "widget": {"type": "number", "unit": "%", "min": 0, "max": 100, "proposed": 30}
+    },
+    {
+      "id": "Q_MCP_DEGRADED",
+      "gap_refs": ["G_MCP_THRESHOLDS"],
+      "question": "What percentage of failed MCP health checks in 15 minutes should mark the MCP flow Degraded?",
+      "rationale": "Sets the early-warning threshold. Proposed: above 10%; retries affect the number of samples.",
+      "widget": {"type": "number", "unit": "%", "min": 0, "max": 100, "proposed": 10}
+    },
+    {
+      "id": "Q_MCP_UNHEALTHY",
+      "gap_refs": ["G_MCP_THRESHOLDS"],
+      "question": "What percentage of failed MCP health checks in 15 minutes should mark the MCP flow Unhealthy?",
+      "rationale": "Sets the unacceptable failure threshold. Proposed: above 30%; tune after checking actual test result volume.",
+      "widget": {"type": "number", "unit": "%", "min": 0, "max": 100, "proposed": 30}
+    },
+    {
+      "id": "Q_HOME_ALERT",
+      "gap_refs": ["G_HOME_ALERT"],
+      "question": "Should the Health Pulse home-page flow have its own health alert?",
+      "rationale": "Without an alert, an unhealthy flow is visible in the model but does not notify anyone. Proposed: yes, for Unhealthy.",
+      "widget": {"type": "boolean", "proposed": true}
+    },
+    {
+      "id": "Q_HOME_ALERT_STATES",
+      "gap_refs": ["G_HOME_ALERT"],
+      "question": "Which health states should trigger the Health Pulse home-page alert?",
+      "rationale": "Controls when the alert fires. Proposed: Unhealthy only to limit noise.",
+      "widget": {
+        "type": "multi_select",
+        "options": [
+          {"value": "degraded", "label": "Degraded"},
+          {"value": "unhealthy", "label": "Unhealthy"}
+        ],
+        "proposed": ["unhealthy"]
+      }
+    },
+    {
+      "id": "Q_HOME_ALERT_SEVERITY",
+      "gap_refs": ["G_HOME_ALERT"],
+      "question": "What severity should the Health Pulse home-page alert use?",
+      "rationale": "Severity affects responder priority. Proposed: Sev2, a warning-level starting point.",
+      "widget": {
+        "type": "single_select",
+        "options": [
+          {"value": "Sev0", "label": "Sev0: Critical"},
+          {"value": "Sev1", "label": "Sev1: Error"},
+          {"value": "Sev2", "label": "Sev2: Warning"},
+          {"value": "Sev3", "label": "Sev3: Informational"},
+          {"value": "Sev4", "label": "Sev4: Verbose"}
+        ],
+        "proposed": "Sev2"
+      }
+    },
+    {
+      "id": "Q_HOME_ACTION_GROUP",
+      "gap_refs": ["G_ALERT_DESTINATIONS"],
+      "question": "Which action group should receive the Health Pulse home-page alert, if enabled?",
+      "rationale": "No action group is declared in the ARM template. Choose an existing resource in the deployment resource group.",
+      "widget": {
+        "type": "select_resource",
+        "resource_types": ["Microsoft.Insights/actionGroups"],
+        "scope": "/subscriptions/6fc552c5-06b6-43d7-ac70-2f1eda1be033/resourceGroups/rg-anboahmdemo"
+      }
+    },
+    {
+      "id": "Q_MCP_ALERT",
+      "gap_refs": ["G_MCP_ALERT"],
+      "question": "Should the MCP health flow have its own health alert?",
+      "rationale": "Without an alert, an unhealthy flow is visible in the model but does not notify anyone. Proposed: yes, for Unhealthy.",
+      "widget": {"type": "boolean", "proposed": true}
+    },
+    {
+      "id": "Q_MCP_ALERT_STATES",
+      "gap_refs": ["G_MCP_ALERT"],
+      "question": "Which health states should trigger the MCP health alert?",
+      "rationale": "Controls when the alert fires. Proposed: Unhealthy only to limit noise.",
+      "widget": {
+        "type": "multi_select",
+        "options": [
+          {"value": "degraded", "label": "Degraded"},
+          {"value": "unhealthy", "label": "Unhealthy"}
+        ],
+        "proposed": ["unhealthy"]
+      }
+    },
+    {
+      "id": "Q_MCP_ALERT_SEVERITY",
+      "gap_refs": ["G_MCP_ALERT"],
+      "question": "What severity should the MCP health alert use?",
+      "rationale": "Severity affects responder priority. Proposed: Sev2, a warning-level starting point.",
+      "widget": {
+        "type": "single_select",
+        "options": [
+          {"value": "Sev0", "label": "Sev0: Critical"},
+          {"value": "Sev1", "label": "Sev1: Error"},
+          {"value": "Sev2", "label": "Sev2: Warning"},
+          {"value": "Sev3", "label": "Sev3: Informational"},
+          {"value": "Sev4", "label": "Sev4: Verbose"}
+        ],
+        "proposed": "Sev2"
+      }
+    },
+    {
+      "id": "Q_MCP_ACTION_GROUP",
+      "gap_refs": ["G_ALERT_DESTINATIONS"],
+      "question": "Which action group should receive the MCP health alert, if enabled?",
+      "rationale": "No action group is declared in the ARM template. Choose an existing resource in the deployment resource group.",
+      "widget": {
+        "type": "select_resource",
+        "resource_types": ["Microsoft.Insights/actionGroups"],
+        "scope": "/subscriptions/6fc552c5-06b6-43d7-ac70-2f1eda1be033/resourceGroups/rg-anboahmdemo"
+      }
+    }
+  ]
+}

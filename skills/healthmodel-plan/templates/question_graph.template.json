@@ -1,0 +1,162 @@
+{
+  "schema_version": "2.0.0",
+  "title": "Workload question graph",
+  "summary": "Start from the outcome and keep Reader facts, assumptions and user-owned decisions separate.",
+  "workloadClasses": [
+    {
+      "id": "interactive",
+      "label": "Interactive workload",
+      "architectures": [{ "id": "unknown", "label": "Not sure yet" }]
+    }
+  ],
+  "resources": [
+    {
+      "id": "sample-edge",
+      "name": "Front Door",
+      "type": "Microsoft.Cdn/profiles/afdEndpoints",
+      "sampleName": "edge"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "O_CRITICAL_FLOW",
+      "kind": "outcome",
+      "title": "Complete the critical request",
+      "summary": "The selected caller can complete the named journey.",
+      "description": "The outcome is user-owned and is not inferred from a resource type.",
+      "sourceClass": "user",
+      "resolution": "open",
+      "confidence": "proposed",
+      "priority": 100,
+      "tags": ["outcome"]
+    },
+    {
+      "id": "S_REQUEST_PATH",
+      "kind": "scenario",
+      "title": "Synchronous request path",
+      "summary": "A resource-type combination suggests a request path.",
+      "description": "The candidate remains a hypothesis until configured route and dependency evidence confirms it.",
+      "sourceClass": "research",
+      "resolution": "proposed",
+      "confidence": "inferred",
+      "priority": 95,
+      "tags": ["request", "candidate"],
+      "workloadClasses": ["interactive"],
+      "triggerTypes": ["Microsoft.Cdn/profiles/afdEndpoints"],
+      "resourceRequirements": [
+        {
+          "label": "Web entry point",
+          "anyOf": ["Microsoft.Cdn/profiles/afdEndpoints"]
+        }
+      ]
+    },
+    {
+      "id": "F_CRITICAL_REQUEST",
+      "kind": "flow",
+      "title": "Submit the critical request",
+      "summary": "One named operation proves the selected outcome.",
+      "description": "Use behavior rather than an Azure service name.",
+      "sourceClass": "user",
+      "resolution": "open",
+      "confidence": "proposed",
+      "priority": 90,
+      "tags": ["flow"]
+    },
+    {
+      "id": "E_RESOURCE_SCOPE",
+      "kind": "evidence",
+      "title": "Scoped resource inventory",
+      "summary": "A scoped inventory may establish the resource type and ID.",
+      "description": "No read is assumed. A complete inventory proves presence only within its queried scope, not traffic or business importance.",
+      "sourceClass": "reader",
+      "resolution": "open",
+      "confidence": "proposed",
+      "priority": 85,
+      "tags": ["reader", "scope"],
+      "evidenceState": "unknown"
+    },
+    {
+      "id": "Q_CRITICAL_ROUTE",
+      "kind": "question",
+      "title": "Define the critical route",
+      "summary": "Choose the request that proves the outcome.",
+      "description": "Platform availability alone cannot answer which route matters.",
+      "sourceClass": "user",
+      "resolution": "open",
+      "confidence": "proposed",
+      "priority": 100,
+      "tags": ["route", "user input"],
+      "question": {
+        "id": "Q_CRITICAL_ROUTE",
+        "gap_refs": ["G_CRITICAL_ROUTE"],
+        "question": "Which request proves the critical outcome for its caller?",
+        "rationale": "Names the flow before route-specific signals or alerts are selected.",
+        "widget": {
+          "type": "single_select",
+          "options": [
+            { "value": "page", "label": "Critical page" },
+            { "value": "api", "label": "Critical API operation" }
+          ],
+          "proposed": "api"
+        }
+      },
+      "decisionKey": "critical-flow.route",
+      "dependsOn": [],
+      "resolutionChannel": "user",
+      "answerState": "unanswered",
+      "proposalMode": "prefill",
+      "priorityFactors": {
+        "decisionImpact": 5,
+        "downstreamGain": 5,
+        "uncertainty": 4,
+        "answerBurden": 1
+      }
+    },
+    {
+      "id": "Q_ALERT_STATES",
+      "kind": "question",
+      "title": "Choose alert states",
+      "summary": "Choose the states that should create an action for the critical flow.",
+      "description": "This stays blocked until the critical route and reachable states are settled.",
+      "sourceClass": "user",
+      "resolution": "open",
+      "confidence": "proposed",
+      "priority": 95,
+      "tags": ["alerts"],
+      "question": {
+        "id": "Q_ALERT_STATES",
+        "gap_refs": ["G_ALERT_STATES"],
+        "question": "Which states of the critical flow should alert?",
+        "rationale": "Sets alert timing after the flow and its reachable states are known.",
+        "widget": {
+          "type": "multi_select",
+          "options": [
+            { "value": "degraded", "label": "Degraded" },
+            { "value": "unhealthy", "label": "Unhealthy" }
+          ],
+          "proposed": ["unhealthy"]
+        }
+      },
+      "decisionKey": "critical-flow.alertStates",
+      "dependsOn": ["Q_CRITICAL_ROUTE"],
+      "resolutionChannel": "user",
+      "answerState": "unanswered",
+      "proposalMode": "prefill",
+      "priorityFactors": {
+        "decisionImpact": 5,
+        "downstreamGain": 4,
+        "uncertainty": 3,
+        "answerBurden": 1
+      }
+    }
+  ],
+  "edges": [
+    { "id": "outcome-scenario", "source": "O_CRITICAL_FLOW", "target": "S_REQUEST_PATH", "relation": "suggests" },
+    { "id": "outcome-flow", "source": "O_CRITICAL_FLOW", "target": "F_CRITICAL_REQUEST", "relation": "details" },
+    { "id": "scenario-flow", "source": "S_REQUEST_PATH", "target": "F_CRITICAL_REQUEST", "relation": "requires" },
+    { "id": "flow-route", "source": "F_CRITICAL_REQUEST", "target": "Q_CRITICAL_ROUTE", "relation": "details" },
+    { "id": "flow-evidence", "source": "F_CRITICAL_REQUEST", "target": "E_RESOURCE_SCOPE", "relation": "details" },
+    { "id": "route-alert-states", "source": "Q_CRITICAL_ROUTE", "target": "Q_ALERT_STATES", "relation": "details" }
+  ],
+  "research": []
+}

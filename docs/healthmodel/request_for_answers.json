@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "questions": [
+    {
+      "id": "Q_ALERT_RECIPIENT",
+      "gap_refs": [
+        "G_ALERT_RECIPIENT"
+      ],
+      "question": "Who should receive health alerts for this demo?",
+      "rationale": "Identifies the owner or action group for notifications; no recipient is present in the supplied template.",
+      "widget": {
+        "type": "text"
+      }
+    },
+    {
+      "id": "Q_OWNER",
+      "gap_refs": [
+        "G_OWNER"
+      ],
+      "question": "Which team or person owns the Azure Health Model Demo health model?",
+      "rationale": "The model owner should review health meaning and own alert follow-up. No owner is identified in the ARM export.",
+      "widget": {
+        "type": "text"
+      }
+    }
+  ]
+}
